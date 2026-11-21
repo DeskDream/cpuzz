@@ -17,6 +17,7 @@ scripts/            维护脚本（长期保留）
   fetch-yz.mjs      补齐至强/矿卡魔改卡数据层
   fetch-icons.mjs   抓取工具库 favicon
   fetch-icons-retry.mjs  favicon 抓取重试
+  sync/             数据同步管道（一键入口 all.mjs，见「常规维护」）
   oneoff/           一次性建库脚本（历史存档，勿再运行）
 validate.mjs        数据校验：分值范围/年份/段位归属/字段完整性（改完 data.js 必跑）
 _archive/           历史归档（旧雷达项目脚本、参考 PDF），git 已忽略
@@ -33,23 +34,31 @@ python -m http.server 8090
 
 | 榜单 | 分值口径 | 来源 |
 |------|---------|------|
-| CPU | PassMark 多核风格分值（2011–2026） | fetch-live.mjs 实时同步 |
-| 显卡 | PassMark G3D 分值（2012–2025） | fetch-live.mjs 实时同步 |
-| 主板 | 编辑加权综合评分（满分 100） | 公开资料整理 |
-| 内存 | 理论带宽 = 频率 × 通道数 | 厂商标称 |
-| 硬盘 | SSD=标称顺序读 MB/s；机械盘=PassMark Disk Rating。**两类口径不同、跨类不可比** | 混合 |
-| 算力 | FP16 Tensor 标称算力近似值 | 厂商标称 |
-| AI 模型 | 竞技场 Elo（2026-11 快照）；嵌入为 MTEB 0–100。**跨模态不可比，用「模态」筛选** | LMArena 等 |
+| CPU | PassMark 多核风格分值（2011–2026） | fetch-live.mjs 自动同步 |
+| 显卡 | PassMark G3D 分值（2012–2025） | fetch-live.mjs 自动同步 |
+| 主板 | 五维线性回归公式自动评分（供电/内存/PCIe/M.2/网络，权重由原编辑评分拟合，R²=0.935） | calc-mb.mjs 公式计算 |
+| 内存 | 理论带宽 = 频率(MT/s) × 通道数 × 8B ÷ 1000 | calc-ram.mjs 公式计算 |
+| 硬盘 | 全部为 PassMark Disk Rating 综合分（SSD 与机械盘量纲差异大，**跨类不可比**） | fetch-disk.mjs 自动同步 |
+| 算力 | FP16 Tensor 标称算力近似值 | 厂商标称（人工，无聚合源） |
+| AI 模型 | 竞技场 Elo（官方数据集每日更新）；嵌入为 MTEB 0–100。**跨模态不可比，用「模态」筛选** | fetch-llm.mjs 自动同步（LMArena HF 数据集） |
 
 - 跨量纲榜单（disk / llm）靠通用「模态/类型」筛选机制（条目 `m` 里 `[modalField, 值]` 字段 + 榜配置 `modalField/modalLabel`）。
 - 性价比排序依赖 `window.PRICE = { cpu, gpu, disk }`（人工整理的二手参考价，¥）+ `PRICE_STAMP` 日期；≥8 条参考价的榜自动出现"按性价比（分/百元）"选项。
 
 ## 常规维护
 
-1. **更新实时分值**：`node fetch-live.mjs`（改写 data.js 后跑 `node validate.mjs`）
+1. **一键同步全部数据**：
+   ```
+   node scripts/sync/all.mjs          # dry-run：先看各榜匹配/偏差报告，不写盘
+   node scripts/sync/all.mjs --write  # 确认无误后写盘
+   ```
+   覆盖：CPU/显卡（PassMark）→ 硬盘（PassMark 全量 21 页）→ AI 模型（LMArena HF 数据集，四模态）→ 内存/主板（公式校验）。跑完 `node validate.mjs` 再提交。
+   - 同步报告会列出「未匹配/库外新品」：新条目人工核对后收录进 data.js
+   - 依赖：fetch-llm.mjs 需要 `npm i --no-save hyparquet`（纯 JS parquet 解析，仅同步脚本用，站点零依赖）
 2. **改/加数据**：直接编辑 data.js 对应榜单 `items`，跑 `node validate.mjs`，`git commit`
 3. **加新榜单**：data.js 加 `LADDERS.xxx`（含 name/short/accent/scoreLabel/cols/tiers/items）→ app.js 的 CATS 数组加 key → 跨量纲的话配 modalField
-4. **加工具**：data.js 的 TOOLS 数组加条目（cat 对应 7 类），新工具可在 app.js TOOL_ICON 登记 slug，跑 `node fetch-icons.mjs` 抓图标
+4. **加工具**：data.js 的 TOOLS 数组加条目（cat 对应 6 类），新工具可在 app.js TOOL_ICON 登记 slug，跑 `node fetch-icons.mjs` 抓图标
+5. **二手参考价**：`window.PRICE` 目前人工维护（免费渠道无二手价 API，已核实闲鱼/京东均无公开接口），字段口径见数据口径表
 
 ## 已知约定
 

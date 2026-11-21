@@ -1324,7 +1324,7 @@
   function viewAbout() {
     const rows = CATS.map(c => {
       const l = LADDERS[c];
-      const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '公开资料整理 · 编辑加权评分', ram: '厂商标称（频率 × 通道）', disk: 'SSD=标称顺序读 / 机械盘=PassMark 实测', ai: '厂商标称 FP16 算力', llm: '竞技场 Elo 快照 · 嵌入=MTEB' }[c];
+      const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '规格数据 · 回归公式自动评分（calc-mb.mjs，权重公开）', ram: '公式计算：频率 × 通道 × 8B（calc-ram.mjs）', disk: 'PassMark 实时同步（fetch-disk.mjs）', ai: '厂商标称 FP16 算力', llm: 'LMArena 官方数据集自动同步（fetch-llm.mjs）' }[c];
       return `<tr><td><i class="cat-dot" style="background:${l.accent}"></i>${l.name}</td><td>${l.items.length} 条</td><td>${src}</td></tr>`;
     }).join('');
     const totalItems = CATS.reduce((s, c) => s + LADDERS[c].items.length, 0);
