@@ -39,7 +39,7 @@
     const mk = (href, label, key) => {
       const a = document.createElement('a');
       a.href = href; a.textContent = label;
-      if (key === current) a.classList.add('active');
+      if (key === current) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
       nav.appendChild(a);
     };
     mk('#/', '首页', '/');
@@ -154,11 +154,11 @@
            <span>支持 2–3 个型号对比</span>
            ${(window.LIVE_STAMP && (cat === 'cpu' || cat === 'gpu')) ? `<span>分值同步于 <b>${window.LIVE_STAMP}</b> · PassMark 实时</span>` : ''}
          </div>
-         <div class="search-wrap"><input id="q" class="input-base" type="search" placeholder="搜索型号…" autocomplete="off"></div>
+         <div class="search-wrap"><input id="q" class="input-base" type="search" placeholder="搜索型号…" autocomplete="off" aria-label="搜索型号"></div>
        </section>
        <div class="filter-bar" style="--fl:${ladder.accent || 'var(--accent)'}">
          <div class="filter-row"><span class="filter-label">品牌</span><span id="brandChips" style="display:contents"></span>
-           <select class="sort" id="sort">
+           <select class="sort" id="sort" aria-label="排序方式">
              <option value="score">按${ladder.scoreLabel}</option>
              <option value="new">从新到旧</option><option value="old">从旧到新</option>
              ${hasPrice ? '<option value="value">按性价比（分/百元）</option>' : ''}
@@ -169,7 +169,7 @@
          ${modals.length ? `<div class="filter-row"><span class="filter-label">${modalLabel}</span><span id="modalChips" style="display:contents"></span></div>` : ''}
        </div>
        <section class="ladder-panel" id="ladderPanel" hidden></section>
-       <div id="status" class="status"></div>
+       <div id="status" class="status" role="status"></div>
        <div id="body"></div>`;
     const render = () => renderList(cat);
     buildChips(document.getElementById('brandChips'), brands, 'brand', '全部', render);
@@ -247,9 +247,11 @@
   function buildChips(el, values, key, allLabel, render) {
     el.innerHTML = '';
     const mk = (label, val) => {
-      const c = document.createElement('span');
+      const c = document.createElement('button');
+      c.type = 'button';
       c.className = 'chip' + (state[key] === val ? ' chip-active' : '');
       c.textContent = label;
+      c.setAttribute('aria-pressed', state[key] === val ? 'true' : 'false');
       c.onclick = () => { state[key] = val; render(); buildChips(el, values, key, allLabel, render); };
       el.appendChild(c);
     };
@@ -851,6 +853,8 @@
         if (!cvEl) return;
         const lb = document.createElement('div');
         lb.className = 'img-lightbox';
+        lb.setAttribute('role', 'dialog');
+        lb.setAttribute('aria-label', '天梯图放大查看，点击任意处关闭');
         lb.innerHTML = `<img alt="天梯图大图" src="${cvEl.toDataURL('image/png')}">`;
         lb.onclick = () => lb.remove();
         document.body.appendChild(lb);
@@ -1167,7 +1171,7 @@
            </div>
            <div class="pick-tip">估算公式：权重 ≈ 参数量 × 位宽÷8；KV ≈ 每 token 0.25 MB（GQA 经验值）× 上下文；另留 ~1.5 GB 运行开销。多卡部署时显存不可简单相加（有通信开销）。</div>
          </div>
-         <div class="calc-out" id="calcOut"></div>
+         <div class="calc-out" id="calcOut" aria-live="polite"></div>
        </div>`;
     const st = { bpw: 4.8, ctx: 8192, kvmb: 0.25 };
     const out = document.getElementById('calcOut');
