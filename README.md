@@ -59,6 +59,11 @@ python -m http.server 8090
 3. **加新榜单**：data.js 加 `LADDERS.xxx`（含 name/short/accent/scoreLabel/cols/tiers/items）→ app.js 的 CATS 数组加 key → 跨量纲的话配 modalField
 4. **加工具**：data.js 的 TOOLS 数组加条目（cat 对应 6 类），新工具可在 app.js TOOL_ICON 登记 slug，跑 `node fetch-icons.mjs` 抓图标
 5. **二手参考价**：`window.PRICE` 目前人工维护（免费渠道无二手价 API，已核实闲鱼/京东均无公开接口），字段口径见数据口径表
+6. **主板/内存新品收录**（公式化榜单，无需人工打分）：
+   - **内存**：data.js 的 ram `items` 加条目，命名带频率（如 `DDR5-9600`）+ `m` 里含「通道数」字段即可，然后 `node scripts/sync/calc-ram.mjs --write` 自动算分写回（理论带宽 = 频率×通道×8B÷1000，免维护）
+   - **主板**：data.js 的 mb `items` 加条目，`m` 里填 5 个规格字段——内存支持(MT/s)、PCIe 标准(代数)、M.2 接口(数量)、网络(5=WiFi5代际值/2.5=2.5G/7=WiFi7，缺省按 0.35 计)、供电规模(相数，需人工查主板拆解资料)——然后 `node scripts/sync/calc-mb.mjs --write` 自动算分写回
+   - **权重再校准**：公式权重（calc-mb.mjs 顶部 `W`）基于现有 170 条拟合（R²=0.935）。当出现明显代际跃迁（如 PCIe Gen5 全面普及、CUDIMM 高频内存成主流）时，攒 20+ 条新样本重新最小二乘拟合并更新 `W`；若内存频率超 10400 或供电超 22 相导致归一化超界，同步上调脚本里的归一化上限
+7. **发布年月**：新条目在 `window.ITEM_YM` 登记 `YYYY-MM`（详情页展示用），5 条内手工核对列表见该表注释
 
 ## 已知约定
 
