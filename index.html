@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPUzz · 硬件天梯榜 — CPU / 主板 / 显卡 / 内存 / 硬盘 / 算力 / AI 模型</title>
+<meta name="description" content="CPUzz 提供硬件天梯榜系列：CPU、主板、显卡、内存、硬盘（SSD / 机械）、算力与 AI 模型性能排行与对比，附分类性能工具精选。">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+<body>
+<header class="header">
+  <div class="container header-inner">
+    <a class="logo" href="#/"><img class="logo-icon" src="assets/logo.svg" alt="CPUzz logo">CPUzz</a>
+    <nav class="header-nav" id="mainNav"></nav>
+  </div>
+</header>
+
+<main id="app" class="container"></main>
+
+<footer class="footer">
+  <div class="container">
+    <p>CPUzz — 硬件天梯榜系列 · 性能对比 · 性能工具精选</p>
+    <p class="muted">CPU 与显卡分值自动同步自 PassMark 实时榜单（详见各榜单页同步日期）；主板 / 内存 / 硬盘 / 算力为公开资料整理的参考值 · 仅供相对比较，不代表官方跑分 · 购买决策请以实测与官方数据为准</p>
+  </div>
+</footer>
+
+<div id="cmpTray" class="cmp-tray" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="checks.js"></script>
+  <script src="card.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

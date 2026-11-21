@@ -1,0 +1,1140 @@
+// cpuzz 硬件天梯榜系列 - 通用引擎（hash 路由 SPA）
+// 路由: #/ 首页 · #/<cat> 榜单 · #/<cat>/<slug> 详情 · #/compare/<cat> 对比 · #/tools 工具
+(function () {
+  const LADDERS = window.LADDERS || {};
+  const TOOLS = window.TOOLS || [];
+  // 导航/首页顺序：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 算力
+  const CATS = ['llm', 'cpu', 'mb', 'gpu', 'ram', 'disk', 'ai'].filter(k => LADDERS[k]);
+  // 旧深链兼容：合并前的 SSD / HDD 独立榜
+  const CAT_ALIAS = { ssd: 'disk', hdd: 'disk' };
+  const app = document.getElementById('app');
+  const nav = document.getElementById('mainNav');
+  const tray = document.getElementById('cmpTray');
+  const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const enc = s => encodeURIComponent(s);
+  const dec = s => decodeURIComponent(s);
+  const CMP_KEY = cat => 'cpuzz_cmp_' + cat;
+  const getCmp = cat => { try { return JSON.parse(localStorage.getItem(CMP_KEY(cat))) || []; } catch { return []; } };
+  const setCmp = (cat, arr) => localStorage.setItem(CMP_KEY(cat), JSON.stringify(arr.slice(0, 3)));
+
+  const TOOL_INTROS = {
+    cpu: '思路：先跑分定位（Cinebench / Geekbench）→ 压测验稳定（Prime95 / OCCT）→ 日常用 Core Temp 监控。超频降压看官方工具。',
+    gpu: '思路：3DMark 定位性能段位 → FurMark / Superposition 验散热稳定 → Afterburner 调风扇与频率 → CapFrameX 量化游戏帧。',
+    ram: '思路：MemTest86 验基本稳定 → 超频后 TestMem5 深度压测 → AIDA64 量化带宽与延迟收益。',
+    disk: '思路：CrystalDiskMark 测速对标称 → DiskInfo 盯健康度 → 机械盘用 Victoria 扫坏道 → DiskGenius 处理分区与数据。',
+    mb: '思路：CPU-Z 查型号与 BIOS 版本 → HWiNFO 盯传感器 → RWEverything 读底层信息。',
+    llm: '思路：Hugging Face / 魔搭下模型 → OpenRouter / 硅基流动调 API → LMArena 看口碑排行。',
+    ai: '思路：Ollama / LM Studio 一键本地跑模型 → 进阶 llama.cpp / vLLM 自托管 → 图像视频用 ComfyUI。显卡选型看「算力天梯」。',
+  };
+
+  function catOf(hash) {
+    let seg = hash.replace(/^#\//, '').split('/')[0];
+    seg = CAT_ALIAS[seg] || seg;
+    return LADDERS[seg] ? seg : null;
+  }
+
+  function buildNav(current) {
+    nav.innerHTML = '';
+    const mk = (href, label, key) => {
+      const a = document.createElement('a');
+      a.href = href; a.textContent = label;
+      if (key === current) a.classList.add('active');
+      nav.appendChild(a);
+    };
+    mk('#/', '首页', '/');
+    CATS.forEach(c => mk('#/' + c, LADDERS[c].short, c));
+    mk('#/tools', '性能工具', 'tools');
+  }
+
+  // ---- 通用榜单 ----
+  const state = { brand: 'all', tier: 'all', sort: 'score', q: '', plat: 'all', modal: 'all' };
+
+  function tierOf(ladder, item) {
+    if (!ladder.tiers) return null;
+    for (const [label, min] of ladder.tiers) if (item.score >= min) return label;
+    return ladder.tiers[ladder.tiers.length - 1][0];
+  }
+
+  const specText = item => item.m.filter(x => x[0] !== '定位').map(x => x[1]).join(' · ');
+  const colorOf = (ladder, item) => ladder.colors[item.brand] || '#7c7c7c';
+
+  function rowHTML(item, ladder, maxRef, rankLabel) {
+    const max = maxRef || Math.max(...ladder.items.map(x => x.score));
+    const color = colorOf(ladder, item);
+    return `<span class="rank-num">${rankLabel}</span>
+      <div class="rank-main">
+        <div class="rank-name"><span class="brand-dot" style="background:${color}"></span><span class="nm"></span></div>
+        <div class="rank-specs">${specText(item)}</div>
+      </div>
+      <div class="rank-score-wrap">
+        <div class="rank-score">${fmt(item.score)}${ladder.unit}</div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(item.score / max * 100)}%;background:${color}"></div></div>
+      </div>`;
+  }
+
+  function wireRow(a, cat, item, withCmpBtn, rerender) {
+    a.href = '#/' + cat + '/' + enc(item.name);
+    a.querySelector('.nm').textContent = item.name;
+    if (withCmpBtn) {
+      const sel = getCmp(cat);
+      const btn = document.createElement('button');
+      btn.className = 'rank-cmp-btn' + (sel.includes(item.name) ? ' on' : '');
+      btn.textContent = sel.includes(item.name) ? '已加入' : '+ 对比';
+      btn.onclick = e => {
+        e.preventDefault(); e.stopPropagation();
+        const s = getCmp(cat);
+        if (s.includes(item.name)) setCmp(cat, s.filter(n => n !== item.name));
+        else { if (s.length >= 3) s.shift(); s.push(item.name); setCmp(cat, s); }
+        updateTray(cat); rerender();
+      };
+      a.appendChild(btn);
+    }
+    return a;
+  }
+
+  // 平台分类：条目 m 里「平台」字段的归类
+  // 注意「非魔改」也含「魔改」二字，必须先判非魔改 —— 原生 C612 板常标「非魔改」
+  const platKind = v => {
+    const s = String(v || '');
+    if (/非魔改/.test(s)) return 'orig';
+    if (/魔改/.test(s)) return 'mod';
+    if (/原生/.test(s)) return 'orig';
+    return 'other';
+  };
+  const platLabel = { mod: '魔改板', orig: '原生平台', other: '其他' };
+
+  function viewLadder(cat, q) {
+    const ladder = LADDERS[cat];
+    state.brand = 'all'; state.tier = 'all'; state.sort = 'score'; state.q = ''; state.plat = 'all'; state.year = 'all'; state.modal = 'all';
+    // 年份筛选按单年：从该榜数据动态取年份集合（cpu 覆盖 2011–2026，ssd/ai 更窄），
+    // 没有数据的年份不出现，不会出现「点了没反应」的死选项
+    const years = [...new Set(ladder.items.map(x => x.year))].sort((a, b) => b - a);
+    // 性价比排序：有足量二手参考价的榜才出现该选项（PRICE 数据人工维护，见 data.js 末尾）
+    const priceMap = (window.PRICE || {})[cat] || {};
+    const hasPrice = Object.keys(priceMap).length >= 8;
+    // 支持深链筛选：#/mb?q=X99&brand=华南&plat=魔改板&year=2016
+    if (q) {
+      if (q.q) state.q = String(q.q).trim().toLowerCase();
+      if (q.brand && ladder.items.some(x => x.brand === q.brand)) state.brand = q.brand;
+      if (q.tier && ladder.tiers && ladder.tiers.some(t => t[0] === q.tier)) state.tier = q.tier;
+      if (q.sort && ['score', 'new', 'old'].concat(hasPrice ? ['value'] : []).includes(q.sort)) state.sort = q.sort;
+      if (q.plat) state.plat = String(q.plat);
+      if (q.modal) state.modal = String(q.modal);
+      if (q.year && years.includes(parseInt(q.year, 10))) state.year = String(parseInt(q.year, 10));
+    }
+    const brands = [...new Set(ladder.items.map(x => x.brand))];
+    // 平台维度：条目 m 里带「平台」字段的榜单（主板榜的 X99/X79/C612 洋垃圾平台）
+    const platOf = item => {
+      const p = (item.m || []).find(x => x[0] === '平台类型');
+      return p ? platKind(p[1]) : null;
+    };
+    const plats = [...new Set(ladder.items.map(platOf).filter(Boolean))].map(k => platLabel[k]);
+    // 模态/类型维度：条目 m 里带模态字段的榜单（AI 模型榜的「模态」、硬盘榜的「类型」）
+    const modalField = ladder.modalField || '模态';
+    const modalOf = item => {
+      const p = (item.m || []).find(x => x[0] === modalField);
+      return p ? String(p[1]) : null;
+    };
+    const modals = [...new Set(ladder.items.map(modalOf).filter(Boolean))];
+    const modalLabel = ladder.modalLabel || '模态';
+    app.innerHTML =
+      `<section class="hero hero--page" style="--accent:${ladder.accent || '#2563eb'}">
+         <span class="hero-chip">${ladder.badge || ladder.short}</span>
+         <div class="hero-title-row">
+           <h1>${ladder.name}</h1>
+           <button class="rank-cmp-btn" id="ladderToggle" title="把排行榜生成可分享的天梯图">生成天梯图</button>
+         </div>
+         <p class="hero-desc">${ladder.desc}</p>
+         <div class="hero-meta">
+           <span><b>${ladder.items.length}</b> 项在榜</span>
+           <span>覆盖 ${Math.min(...ladder.items.map(x => x.year))}–${Math.max(...ladder.items.map(x => x.year))} 年</span>
+           <span>支持 2–3 个型号对比</span>
+           ${(window.LIVE_STAMP && (cat === 'cpu' || cat === 'gpu')) ? `<span>分值同步于 <b>${window.LIVE_STAMP}</b> · PassMark 实时</span>` : ''}
+         </div>
+         <div class="search-wrap"><input id="q" class="input-base" type="search" placeholder="搜索型号…" autocomplete="off"></div>
+       </section>
+       <div class="filter-bar" style="--fl:${ladder.accent || 'var(--accent)'}">
+         <div class="filter-row"><span class="filter-label">品牌</span><span id="brandChips" style="display:contents"></span>
+           <select class="sort" id="sort">
+             <option value="score">按${ladder.scoreLabel}</option>
+             <option value="new">从新到旧</option><option value="old">从旧到新</option>
+             ${hasPrice ? '<option value="value">按性价比（分/百元）</option>' : ''}
+           </select></div>
+         <div class="filter-row"><span class="filter-label">年份</span><span id="yearChips" class="year-scroll"></span></div>
+         ${ladder.tiers ? `<div class="filter-row"><span class="filter-label">段位</span><span id="tierChips" style="display:contents"></span></div>` : ''}
+         ${plats.length ? `<div class="filter-row"><span class="filter-label">平台</span><span id="platChips" style="display:contents"></span></div>` : ''}
+         ${modals.length ? `<div class="filter-row"><span class="filter-label">${modalLabel}</span><span id="modalChips" style="display:contents"></span></div>` : ''}
+       </div>
+       <section class="ladder-panel" id="ladderPanel" hidden></section>
+       <div id="status" class="status"></div>
+       <div id="body"></div>`;
+    const render = () => renderList(cat);
+    buildChips(document.getElementById('brandChips'), brands, 'brand', '全部', render);
+    buildChips(document.getElementById('yearChips'), years.map(y => [String(y), String(y)]), 'year', '全部', render);
+    if (ladder.tiers) buildChips(document.getElementById('tierChips'), ladder.tiers.map(t => t[0]), 'tier', '全部', render);
+    if (plats.length) buildChips(document.getElementById('platChips'), plats, 'plat', '全部', render);
+    if (modals.length) buildChips(document.getElementById('modalChips'), modals, 'modal', '全部', render);
+    const sortEl = document.getElementById('sort');
+    sortEl.value = state.sort;
+    sortEl.onchange = () => { state.sort = sortEl.value; render(); };
+    const qEl = document.getElementById('q');
+    if (state.q) qEl.value = state.q;
+    let t;
+    qEl.oninput = () => { clearTimeout(t); t = setTimeout(() => { state.q = qEl.value.trim().toLowerCase(); render(); }, 150); };
+    render();
+
+    // 天梯生图：入口就在这一页里，深链可直接带参数打开
+    // #/cpu?gen=1&gn=20&gmode=rel&gbrand=NVIDIA&gmark=RTX4090
+    let openGen = false;
+    if (q) {
+      if (q.gn != null) {
+        const n = parseInt(q.gn, 10);
+        if (!isNaN(n) && n >= 0) ladderUI.n = (n === 0 && ladder.items.length > 60) ? 50 : n;
+      }
+      if (q.gmode === 'abs' || q.gmode === 'rel') ladderUI.mode = q.gmode;
+      if (q.gbrand && ladder.items.some(x => x.brand === q.gbrand)) ladderUI.brand = q.gbrand;
+      if (q.gmark && ladder.items.some(x => x.name === q.gmark)) ladderUI.mark = q.gmark;
+      if (q.gen === '1') openGen = true;
+    }
+    // 切榜时关注型号/品牌属于原榜，必须清掉
+    ladderUI.brand = (q && q.gbrand) ? ladderUI.brand : 'all';
+    ladderUI.mark = (q && q.gmark) ? ladderUI.mark : '';
+    // 条数不能超过该榜规模
+    if (ladderUI.n > 0 && ladderUI.n > ladder.items.length) ladderUI.n = ladder.items.length;
+
+    document.getElementById('ladderToggle').onclick = () => {
+      const panel = document.getElementById('ladderPanel');
+      toggleLadderPanel(cat, panel.hidden);
+    };
+    if (openGen) toggleLadderPanel(cat, true);
+  }
+
+  function filteredItems(cat) {
+    const ladder = LADDERS[cat];
+    const platOf = item => {
+      const p = (item.m || []).find(x => x[0] === '平台类型');
+      return p ? platLabel[platKind(p[1])] : null;
+    };
+    const yearSel = state.year !== 'all' ? parseInt(state.year, 10) : null;
+    const modalSel = item => {
+      const p = (item.m || []).find(x => x[0] === (ladder.modalField || '模态'));
+      return p ? String(p[1]) : null;
+    };
+    const priceOf = cat2 => x => ((window.PRICE || {})[cat2] || {})[x.name];
+    const pOf = priceOf(cat);
+    const per100 = x => x.score / pOf(x) * 100;
+    let list = ladder.items.filter(x =>
+      (state.brand === 'all' || x.brand === state.brand) &&
+      (state.tier === 'all' || tierOf(ladder, x) === state.tier) &&
+      (state.plat === 'all' || platOf(x) === state.plat) &&
+      (state.modal === 'all' || modalSel(x) === state.modal) &&
+      (!yearSel || x.year === yearSel) &&
+      (!state.q || x.name.toLowerCase().includes(state.q))
+    );
+    if (state.sort === 'value') list = list.filter(x => pOf(x) != null); // 无参考价的型号在性价比视图无意义
+    const sorters = {
+      score: (a, b) => b.score - a.score,
+      new: (a, b) => b.year - a.year || b.score - a.score,
+      old: (a, b) => a.year - b.year || b.score - a.score,
+      value: (a, b) => per100(b) - per100(a),
+    };
+    return list.sort(sorters[state.sort]);
+  }
+
+  function buildChips(el, values, key, allLabel, render) {
+    el.innerHTML = '';
+    const mk = (label, val) => {
+      const c = document.createElement('span');
+      c.className = 'chip' + (state[key] === val ? ' chip-active' : '');
+      c.textContent = label;
+      c.onclick = () => { state[key] = val; render(); buildChips(el, values, key, allLabel, render); };
+      el.appendChild(c);
+    };
+    mk(allLabel, 'all');
+    // values 支持两种形式：字符串（显示=值）或 [label, val]（显示与值分开，如年份档位）
+    values.forEach(v => Array.isArray(v) ? mk(v[0], v[1]) : mk(v, v));
+  }
+
+  // ---- 列表视图（单行多列数据表）----
+  function renderList(cat) {
+    const ladder = LADDERS[cat];
+    const body = document.getElementById('body');
+    const list = filteredItems(cat);
+    const max = Math.max(...list.map(x => x.score), 1);
+    document.getElementById('status').textContent = list.length
+      ? (state.sort === 'value'
+        ? `共 ${list.length} 项有参考价 · 按性价比（${ladder.scoreLabel}/百元）排序 · ${window.PRICE_STAMP || ''} 行情 · 无参考价型号已隐藏`
+        : `共 ${list.length} 项 · 点击任意行查看完整规格`)
+      : '没有匹配的型号';
+    const singles = (window.SINGLE || {})[cat] || {};
+    // 规格列：优先 data 里的 cols 定义，否则取前 3 个非「定位」标签
+    const labels = ladder.cols || (() => {
+      const out = [];
+      for (const x of ladder.items) for (const s of x.m) {
+        if (s[0] === '定位' || out.includes(s[0])) continue;
+        out.push(s[0]);
+        if (out.length >= 3) return out;
+      }
+      return out;
+    })();
+    const getCol = (item, label) => {
+      const e = item.m.find(s => s[0] === label);
+      return e ? e[1] : '—';
+    };
+    const grid = ['40px', 'minmax(210px,2.8fr)']
+      // 首个规格列给更宽的空间：芯片组常带「（魔改）」等后缀，截断会丢掉关键差异
+      .concat(labels.map((_, i) => i === 0 ? 'minmax(118px,1.35fr)' : 'minmax(80px,1fr)'))
+      .concat(['156px', '64px']).join(' ');
+    const wrap = document.createElement('div');
+    wrap.className = 'rank-table';
+    wrap.innerHTML =
+      `<div class="rank-table-head" style="grid-template-columns:${grid}">
+        <span>#</span><span>型号</span>
+        ${labels.map(l => `<span class="rt-col">${l}</span>`).join('')}
+        <span>${ladder.scoreLabel}</span><span class="rt-cmp-col"></span>
+      </div>`;
+    list.forEach((item, i) => {
+      const color = colorOf(ladder, item);
+      const tier = tierOf(ladder, item);
+      const single = singles[item.name];
+      const price = ((window.PRICE || {})[cat] || {})[item.name];
+      // 平台标记：魔改板一眼可辨（洋垃圾用户最关心的差异）
+      const platRow = (item.m || []).find(x => x[0] === '平台类型');
+      const platBadge = platRow
+        ? (() => {
+            const v = String(platRow[1]);
+            const kind = platKind(v);
+            const label = kind === 'mod' ? '魔改' : kind === 'orig' ? '原生' : '平台';
+            return `<span class="plat-badge plat-badge--${kind}" title="平台：${v}">${label}</span>`;
+          })()
+        : '';
+      const a = document.createElement('a');
+      a.className = 'rank-row' + (i < 3 ? ' rank-top-' + (i + 1) : '');
+      a.style.gridTemplateColumns = grid;
+      a.href = '#/' + cat + '/' + enc(item.name);
+      a.innerHTML =
+        `<span class="rank-num">${i + 1}</span>
+         <div class="rank-main">
+           <div class="rank-name"><span class="brand-dot" style="background:${color}"></span><span class="nm"></span>${platBadge}<span class="nm-year">${item.year}</span></div>
+           <div class="rt-m-specs">${item.m.filter(x => x[0] !== '定位').map(x => `${x[0]} ${x[1]}`).join(' · ')}</div>
+         </div>
+         ${labels.map(l => `<span class="rt-col" title="${l}：${getCol(item, l)}">${getCol(item, l)}</span>`).join('')}
+         <div class="rank-score-wrap">
+           <div class="rank-score">${state.sort === 'value' && price != null ? `<b>${fmt(Math.round(item.score / price * 100))}</b><em class="rank-sub">${fmt(item.score)}${ladder.unit} / ¥${fmt(price)}</em>` : fmt(item.score)}${ladder.unit}${single != null ? `<em class="rank-sub">单核 ${fmt(single)}</em>` : ''}${price != null && state.sort !== 'value' ? `<em class="rank-sub">¥${fmt(price)}</em>` : ''}</div>
+           <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(item.score / max * 100)}%;background:${color}"></div></div>
+         </div>`;
+      wireRow(a, cat, item, true, () => renderList(cat));
+      wrap.appendChild(a);
+    });
+    body.innerHTML = '';
+    body.appendChild(wrap);
+  }
+
+  // ---- 详情页 ----
+  function viewDetail(cat, name) {
+    const ladder = LADDERS[cat];
+    const item = ladder.items.find(x => x.name === name);
+    if (!item) { app.innerHTML = `<p class="status">未找到该型号 <a class="back-link" href="#/${cat}">← 返回${ladder.short}天梯</a></p>`; return; }
+    const sorted = [...ladder.items].sort((a, b) => b.score - a.score);
+    const rank = sorted.findIndex(x => x.name === item.name) + 1;
+    const maxScore = sorted[0].score;
+    const total = ladder.items.length;
+    const singles = (window.SINGLE || {})[cat] || {};
+    const single = singles[item.name];
+    const singleRanked = single != null
+      ? sorted.filter(x => singles[x.name] != null).sort((a, b) => singles[b.name] - singles[a.name])
+      : null;
+    const singleRank = singleRanked ? singleRanked.findIndex(x => x.name === item.name) + 1 : null;
+    const singleMax = singleRanked ? Math.max(...singleRanked.map(x => singles[x.name])) : null;
+    const tier = tierOf(ladder, item);
+    const pct = Math.round((total - rank) / Math.max(total - 1, 1) * 100);
+    const prev = rank > 1 ? sorted[rank - 2] : null;
+    const next = rank < total ? sorted[rank] : null;
+    const similar = ladder.items.filter(x => x.name !== item.name && Math.abs(x.score - item.score) / item.score <= 0.08)
+      .sort((a, b) => b.score - a.score).slice(0, 5);
+    const color = colorOf(ladder, item);
+    // 验机清单：通用判据 + 该型号命中的特殊提醒
+    const checks = (window.CHECKS || {})[cat] || [];
+    const alerts = (window.CHECK_SPECIAL || []).filter(s => s.cat === cat && s.re.test(item.name));
+    const summaryBits = item.m.filter(s => s[1] && !['定位', '平台', '接口'].includes(s[0])).slice(0, 2).map(s => s[1]);
+    app.innerHTML =
+      `<a class="back-link" href="#/${cat}">← 返回${ladder.short}天梯</a>
+       <div class="detail-title"></div>
+       <p class="h2-sub">本榜第 ${rank} / ${total} 名 · ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit} · ${item.year} 年${tier ? ' · ' + tier + '段位' : ''}</p>
+       <div class="detail-actions"><button class="rank-cmp-btn" id="detailCmp"></button><a class="rank-cmp-btn detail-cmp-link" href="#/compare/${cat}">去对比页</a><a class="rank-cmp-btn detail-cmp-link" href="#/${cat}?gen=1&gmark=${enc(item.name)}">在天梯图上标出此型号</a></div>
+       <p class="detail-summary">${summaryBits.join('，')}，${item.year} 年发布。综合 ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit}，在全榜 ${total} 款中排第 ${rank} 位（超过 ${pct}% 的型号）${single != null ? `；单核 ${fmt(single)}，单核排名第 ${singleRank} 位` : ''}。</p>
+       <div class="score-section">
+         <h3>性能相对榜首</h3>
+         <div class="score-bar-row">
+           <div class="score-bar-label"><span>综合 · ${item.name}</span><b>${fmt(item.score)}${ladder.unit}</b></div>
+           <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(item.score / maxScore * 100)}%;background:${color}"></div></div>
+         </div>
+         ${single != null ? `
+         <div class="score-bar-row">
+           <div class="score-bar-label"><span>单核 · ${item.name}</span><b>${fmt(single)}</b></div>
+           <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(single / singleMax * 100)}%;background:${color};opacity:.6"></div></div>
+         </div>` : ''}
+         <div class="score-bar-row">
+           <div class="score-bar-label"><span>榜首 · ${sorted[0].name}</span><b>${fmt(maxScore)}${ladder.unit}</b></div>
+           <div class="bar-bg"><div class="bar-fill" style="width:100%;background:#d4d4d2"></div></div>
+         </div>
+       </div>
+       <div class="score-section">
+         <h3>完整规格</h3>
+         <table class="detail-table">
+           ${item.m.map(s => `<tr><th>${s[0]}</th><td>${s[1]}</td></tr>`).join('')}
+           <tr><th>发布年份</th><td>${item.year} 年</td></tr>
+         </table>
+       </div>
+       <div class="score-section">
+         <h3>验机清单</h3>
+         <p class="check-intro">买二手或洋垃圾时，按这张表逐项过一遍。下面是${ladder.short}的通用判据；命中特定型号的坑会单独标出。</p>
+         ${alerts.length ? `<div class="check-alerts">${alerts.map(a => `<div class="check-alert check-alert--${a.level}">
+            <span class="check-alert-tag">${a.level === 'high' ? '重点' : a.level === 'mid' ? '注意' : '提示'}</span>
+            <p>${a.tip}</p></div>`).join('')}</div>` : ''}
+         ${checks.length ? `<div class="check-list">
+           <div class="check-row check-row--head"><span>检查项</span><span>怎么看</span><span>正常 / 异常信号</span></div>
+           ${checks.map(c => `<div class="check-row">
+             <span class="check-title"><i class="risk-dot risk-${c.risk}"></i>${c.title}</span>
+             <span class="check-tool">${c.tool}</span>
+             <span class="check-detail"><em>正常</em>${c.ok}<em class="bad">异常</em>${c.bad}</span>
+           </div>`).join('')}
+         </div>` : ''}
+         <p class="status">以上为公开可查的规格事实与常见故障模式归纳，不替代现场实测；拿不准就不要买</p>
+       </div>
+       <div class="score-section">
+         <h3>相邻排名</h3>
+         <div class="neighbor-line">${prev ? `上一名 <a href="#/${cat}/${enc(prev.name)}">${prev.name}</a> 强约 <b>${Math.round((prev.score - item.score) / item.score * 100)}%</b>（${fmt(prev.score)} vs ${fmt(item.score)}）` : '已是本榜榜首'}</div>
+         <div class="neighbor-line">${next ? `下一名 <a href="#/${cat}/${enc(next.name)}">${next.name}</a> 弱约 <b>${Math.round((item.score - next.score) / next.score * 100)}%</b>（${fmt(item.score)} vs ${fmt(next.score)}）` : '已是本榜榜末'}</div>
+       </div>
+       <div class="score-section">
+         <h3>性能相近的型号（±8%）</h3>
+         <div class="similar-list"></div>
+       </div>
+       <p class="status">分值为公开榜单整理的近似参考值，仅供相对比较</p>`;
+    app.querySelector('.detail-title').textContent = item.name;
+    const tag = document.createElement('span');
+    tag.style.cssText = `font-size:12px;color:#fff;padding:2px 10px;border-radius:999px;margin-left:10px;vertical-align:4px;background:${color}`;
+    tag.textContent = item.brand;
+    app.querySelector('.detail-title').appendChild(tag);
+    const cmpBtn = app.querySelector('#detailCmp');
+    const syncCmpBtn = () => {
+      const sel = getCmp(cat);
+      const on = sel.includes(item.name);
+      cmpBtn.classList.toggle('on', on);
+      cmpBtn.textContent = on ? '已加入对比' : '+ 加入对比';
+    };
+    syncCmpBtn();
+    cmpBtn.onclick = () => {
+      const s = getCmp(cat);
+      if (s.includes(item.name)) setCmp(cat, s.filter(n => n !== item.name));
+      else { if (s.length >= 3) s.shift(); s.push(item.name); setCmp(cat, s); }
+      syncCmpBtn(); updateTray(cat);
+    };
+    const simEl = app.querySelector('.similar-list');
+    if (!similar.length) { simEl.innerHTML = '<p class="status">没有非常接近的型号</p>'; return; }
+    similar.forEach(s => {
+      const a = document.createElement('a');
+      a.className = 'rank-row';
+      a.style.gridTemplateColumns = '32px 1fr 170px';
+      a.innerHTML = rowHTML(s, ladder, maxScore, '≈');
+      wireRow(a, cat, s, false, null);
+      simEl.appendChild(a);
+    });
+  }
+
+  // ---- 对比页（支持 2–3 个型号）----
+  function viewCompare(cat) {
+    const ladder = LADDERS[cat];
+    const accent = ladder.accent || '#2563eb';
+    let sel = getCmp(cat).filter(n => ladder.items.some(x => x.name === n)).slice(0, 3);
+    const sorted = [...ladder.items].sort((a, b) => b.score - a.score);
+    const rankOf = name => sorted.findIndex(x => x.name === name) + 1;
+
+    app.innerHTML =
+      `<a class="back-link" href="#/${cat}">← 返回${ladder.short}天梯</a>
+       <div class="hero hero--page" style="--accent:${accent};padding-bottom:0">
+         <span class="hero-chip">对比</span>
+         <h1>${ladder.short}对比</h1>
+         <p class="hero-desc">最多同时对比 3 个型号，逐项分出胜负。可先在${ladder.short}榜里点「+ 对比」加入，也可以在下面直接添加。</p>
+         <div class="hero-actions">
+           <a class="rank-cmp-btn detail-cmp-link" href="#/${cat}?gen=1">生成天梯图</a>
+         </div>
+       </div>
+       <div class="cmp-cards" id="cmpCards"></div>
+       <div id="cmpResult" style="margin-top:8px"></div>`;
+
+    const cardsEl = document.getElementById('cmpCards');
+    const resultEl = document.getElementById('cmpResult');
+
+    function render() {
+      renderCards();
+      renderResult();
+    }
+
+    function renderCards() {
+      cardsEl.innerHTML = '';
+      if (sel.length > 0) {
+        const clearAll = document.createElement('button');
+        clearAll.className = 'cmp-clear-all';
+        clearAll.textContent = '清空全部';
+        clearAll.onclick = () => { sel = []; setCmp(cat, sel); updateTray(cat); render(); };
+        cardsEl.appendChild(clearAll);
+      }
+      sel.forEach(name => {
+        const it = ladder.items.find(x => x.name === name);
+        if (!it) return;
+        const c = colorOf(ladder, it);
+        const card = document.createElement('div');
+        card.className = 'cmp-card';
+        card.style.setProperty('--c', c);
+        card.innerHTML =
+          `<button class="cmp-card-x" title="移除">×</button>
+           <div class="cmp-card-name"></div>
+           <div class="cmp-card-score"><b>${fmt(it.score)}${ladder.unit}</b> · ${ladder.scoreLabel}</div>
+           <span class="cmp-card-rank">全榜第 ${rankOf(name)} 名 · ${it.year} 年</span>`;
+        card.querySelector('.cmp-card-name').textContent = it.name;
+        card.querySelector('.cmp-card-x').onclick = () => {
+          sel = sel.filter(n => n !== name);
+          setCmp(cat, sel); updateTray(cat); render();
+        };
+        cardsEl.appendChild(card);
+      });
+      if (sel.length < 3) {
+        const rest = sorted.filter(x => !sel.includes(x.name));
+        const add = document.createElement('div');
+        add.className = 'cmp-add-card';
+        add.innerHTML = `<span>＋</span><select class="input-base" id="cmpAddSel">
+            <option value="">添加型号（还可选 ${3 - sel.length} 个）…</option>
+            ${rest.map(x => `<option value="${enc(x.name)}">${x.name} · ${fmt(x.score)}${ladder.unit}</option>`).join('')}
+          </select>`;
+        const s = add.querySelector('select');
+        s.onchange = () => {
+          if (!s.value) return;
+          sel = [...sel, dec(s.value)];
+          setCmp(cat, sel); updateTray(cat); render();
+        };
+        cardsEl.appendChild(add);
+      }
+    }
+
+    function renderResult() {
+      if (sel.length < 2) {
+        resultEl.innerHTML = '<p class="status">选择两个及以上型号后，这里会出现逐项对比表</p>';
+        return;
+      }
+      const items = sel.map(n => ladder.items.find(x => x.name === n));
+      const labels = [];
+      items.forEach(it => it.m.forEach(s => { if (!labels.includes(s[0])) labels.push(s[0]); }));
+      const get = (it, label) => it.m.find(s => s[0] === label);
+      const localMax = Math.max(...items.map(x => x.score));
+
+      const headCells = items.map(it => {
+        const c = colorOf(ladder, it);
+        return `<th style="--c:${c}"><span class="cmp-th-name"></span>
+          <span class="cmp-th-score" style="color:${c}">${fmt(it.score)}${ladder.unit} · 第 ${rankOf(it.name)} 名</span></th>`;
+      }).join('');
+
+      const scoreRow = `<tr><th>${ladder.scoreLabel}</th>${items.map(it => {
+        const c = colorOf(ladder, it);
+        const w = Math.round(it.score / localMax * 100);
+        return `<td><b>${fmt(it.score)}${ladder.unit}</b>
+          <div class="bar-bg" style="margin-top:6px"><div class="bar-fill" style="width:${w}%;background:${c}"></div></div></td>`;
+      }).join('')}</tr>`;
+
+      const specRows = labels.map(label => {
+        const entries = items.map(it => get(it, label));
+        const nums = entries.map(e => (e && e[2] != null) ? e[2] : null);
+        const dir = (entries.find(e => e && e[3]) || [])[3];
+        let winIdx = -1;
+        const valid = nums.filter(n => n != null);
+        if (valid.length >= 2 && dir) {
+          const best = dir === 'high' ? Math.max(...valid) : Math.min(...valid);
+          if (valid.filter(n => n === best).length === 1) winIdx = nums.indexOf(best);
+        }
+        return `<tr><th>${label}</th>${entries.map((e, i) => {
+          if (!e) return `<td>—</td>`;
+          const c = colorOf(ladder, items[i]);
+          return `<td class="${i === winIdx ? 'win' : ''}" ${i === winIdx ? `style="color:${c};--wc:${c}"` : ''}>${e[1]}</td>`;
+        }).join('')}</tr>`;
+      }).join('');
+
+      const ranked = [...items].sort((a, b) => b.score - a.score);
+      const verdict = ranked.map((it, i) => {
+        const c = colorOf(ladder, it);
+        const gap = i > 0 ? Math.round((ranked[i - 1].score - it.score) / it.score * 100) : null;
+        return `<div class="verdict-line">
+            <span class="verdict-medal">${['🥇', '🥈', '🥉'][i] || ''}</span>
+            <b style="color:${c}">${it.name}</b>
+            <span>${fmt(it.score)}${ladder.unit}</span>
+            <span class="verdict-gap">${gap == null ? '本组最强' : `落后上一名约 ${gap}%`}</span>
+          </div>`;
+      }).join('');
+
+      resultEl.innerHTML =
+        `<table class="cmp-table">
+           <tr class="cmp-head-row"><th></th>${headCells}</tr>
+           ${scoreRow}
+           ${specRows}
+         </table>
+         <div class="score-section">
+           <h3>结论</h3>
+           <div class="verdict-list">${verdict}</div>
+         </div>
+         <p class="status">分数为参考值，实际表现受平台配置与具体负载影响</p>`;
+      resultEl.querySelectorAll('.cmp-th-name').forEach((el, i) => { el.textContent = items[i].name; });
+    }
+
+    render();
+  }
+
+  // ---- 天梯生图（嵌在各分类页内，不单独开一个分类）----
+  // 每个分类页顶部都有「生成天梯图」入口：把这一页的排行榜画成一张竖图，
+  // 带 CPUzz 水印与型号页链接 —— 发到 bbs1 或社交平台，点进来的人会自动回到对应页面。
+  const LADDER_COUNTS = [10, 15, 20, 30, 50];
+  const ladderUI = { n: 20, mode: 'abs', brand: 'all', mark: '', theme: 'light' };
+
+  function ladderSorted(cat) { return [...LADDERS[cat].items].sort((a, b) => b.score - a.score); }
+  function cardRank(cat, name) { return ladderSorted(cat).findIndex(x => x.name === name) + 1; }
+
+  // 天梯图数据：取榜单前 N 名，附排名 / 品牌色 / 段位序号
+  // mark = 关注型号：即使它在 N 名之外也要画进图里并高亮 —— 分享时标出「我的卡排第几」是核心场景
+  function ladderData(cat, n, mode, brand, mark) {
+    const l = LADDERS[cat];
+    const all = ladderSorted(cat);
+    // 品牌筛选先于截断：只看某品牌时，「前 N 名」是该品牌内部的前 N 名
+    const list = brand && brand !== 'all' ? all.filter(x => x.brand === brand) : all;
+    const tierNames = l.tiers ? l.tiers.map(t => t[0]) : [];
+    // n = 0 表示全榜（slice(0,0) 会返回空数组，必须单独处理）
+    const shown = n > 0 ? list.slice(0, n) : list;
+    const items = shown.map((it, i) => ({
+      rank: i + 1,
+      name: it.name,
+      color: colorOf(l, it),
+      score: it.score,
+      unit: l.unit,
+      tier: tierOf(l, it),
+      tierIdx: tierNames.indexOf(tierOf(l, it)),
+    }));
+    // 关注型号若在 N 名之外，追加到末尾并标注真实名次
+    let marked = null;
+    if (mark) {
+      const mi = list.findIndex(x => x.name === mark);
+      if (mi >= 0) {
+        marked = {
+          rank: mi + 1,
+          name: list[mi].name,
+          color: colorOf(l, list[mi]),
+          score: list[mi].score,
+          unit: l.unit,
+          tier: tierOf(l, list[mi]),
+          tierIdx: tierNames.indexOf(tierOf(l, list[mi])),
+          out: mi + 1 > shown.length,
+        };
+        if (!items.some(x => x.name === mark)) items.push(marked);
+      } else {
+        // 关注型号被当前品牌筛选排除了 —— 仍按全榜真实名次追加，避免用户「标了却没画」
+        const ai = all.findIndex(x => x.name === mark);
+        if (ai >= 0) {
+          marked = {
+            rank: ai + 1,
+            name: all[ai].name,
+            color: colorOf(l, all[ai]),
+            score: all[ai].score,
+            unit: l.unit,
+            tier: tierOf(l, all[ai]),
+            tierIdx: tierNames.indexOf(tierOf(l, all[ai])),
+            out: true,
+          };
+          items.push(marked);
+        }
+      }
+    }
+    return {
+      items,
+      marked,
+      ladder: l,
+      mode,
+      total: list.length,
+      fullTotal: l.items.length,
+    };
+  }
+
+  // 把天梯图画进页面里的预览画布
+  function drawLadder(cat) {
+    const cv = document.getElementById('ladderCanvas');
+    if (!cv || !window.CpuzzCard) return;
+    const d = ladderData(cat, ladderUI.n, ladderUI.mode, ladderUI.brand, ladderUI.mark);
+    const l = d.ladder;
+    const items = d.items.map(it => Object.assign({}, it, { marked: d.marked && it.name === d.marked.name }));
+    const src = CpuzzCard.ladderCard(items, {
+      theme: ladderUI.theme,
+      date: new Date().toISOString().slice(0, 10),
+      title: l.name,
+      subtitle: `${l.scoreLabel}${l.unit ? '（' + l.unit.trim() + '）' : ''} · 全榜 ${d.fullTotal} 项`,
+      scoreLabel: l.scoreLabel,
+      accent: l.accent,
+      mode: ladderUI.mode,   // 条长口径必须传进去，否则图例文字与横条长度口径不一致
+      tierBreak: !!l.tiers,
+      footerNote: '数据同步 PassMark · 数据站 CPUzz',
+      footerLine: 'cpuzz.com/#/' + cat,
+    });
+    cv.width = src.width; cv.height = src.height;
+    // 长图（行数多时）按更窄的宽度预览，避免超出视口
+    cv.classList.toggle('tall', src.height > src.width * 1.4);
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(src, 0, 0);
+    return d;
+  }
+
+  // 生图面板：选项 + 预览 + 导出。挂在各分类页内，随页面一起渲染
+  function mountLadderPanel(cat) {
+    const panel = document.getElementById('ladderPanel');
+    const l = LADDERS[cat];
+    // 面板内（侧栏标签强调色 / 提示底色）跟随每榜主题色
+    panel.style.setProperty('--accent', l.accent || '#2563eb');
+    const total = l.items.length;
+    // 「前 N 名」选项不超过榜单规模；小榜额外给「全部」
+    const counts = LADDER_COUNTS.filter(n => n <= Math.max(20, total));
+    const canAll = total <= 60;
+    // 深链 / 旧链接带来的条数可能超出本榜规模 —— 收敛到实际可用的档位，
+    // 保证 chip 选中态与画布内容始终一致
+    if (ladderUI.n === 0 && !canAll) {
+      ladderUI.n = counts[counts.length - 1];          // 没有「全部」选项的榜，退到最大档位
+    } else if (ladderUI.n !== 0 && !counts.includes(ladderUI.n)) {
+      if (ladderUI.n >= total) {
+        ladderUI.n = canAll ? 0 : counts[counts.length - 1];  // 请求的条数 ≥ 全榜 → 给全榜
+      } else {
+        const fit = counts.filter(n => n < ladderUI.n).pop();
+        ladderUI.n = fit != null ? fit : counts[0];
+      }
+    }
+    const brands = [...new Set(l.items.map(x => x.brand))];
+
+    panel.innerHTML =
+      `<div class="lp-head">
+         <div>
+           <h2 class="lp-title">生成天梯图</h2>
+           <p class="lp-sub">把这一页的排行榜画成一张竖图，带 CPUzz 水印与型号页链接 —— 发到社区或社交平台，点进来的人会自动回到对应型号页。</p>
+         </div>
+         <button class="lp-close" id="ladderClose" title="收起">收起</button>
+       </div>
+       <div class="card-layout">
+         <div class="card-side" id="ladderSide"></div>
+         <div class="card-preview">
+           <div class="preview-wrap"><canvas id="ladderCanvas" width="1080" height="1440"></canvas></div>
+          <div class="preview-actions">
+            <button class="btn-primary" id="ladderDl">下载 PNG</button>
+            <button class="btn-secondary" id="ladderCp">复制图片</button>
+            <button class="btn-secondary" id="ladderLink">复制链接</button>
+          </div>
+           <p class="status" id="ladderMsg"></p>
+         </div>
+       </div>`;
+
+    const side = document.getElementById('ladderSide');
+    const msg = document.getElementById('ladderMsg');
+
+    function drawSide() {
+      const nRow = document.createElement('div');
+      nRow.className = 'pick-row';
+      nRow.innerHTML = `<label class="pick-label">显示</label>
+        <div class="pick-chips" id="ladNChips">${counts.map(n =>
+          `<button class="chip-mini${n === ladderUI.n ? ' on' : ''}" data-n="${n}">前 ${n} 名</button>`).join('')}
+          ${canAll ? `<button class="chip-mini${ladderUI.n === 0 ? ' on' : ''}" data-n="0">全部 ${total} 项</button>` : ''}</div>`;
+      side.innerHTML = '';
+      side.appendChild(nRow);
+
+      const mRow = document.createElement('div');
+      mRow.className = 'pick-row';
+      mRow.innerHTML = `<label class="pick-label">条长口径</label>
+        <div class="pick-chips" id="ladModeChips">
+          <button class="chip-mini${ladderUI.mode === 'abs' ? ' on' : ''}" data-mode="abs">相对榜首</button>
+          <button class="chip-mini${ladderUI.mode === 'rel' ? ' on' : ''}" data-mode="rel">榜内相对</button>
+        </div>`;
+      side.appendChild(mRow);
+
+      // 品牌筛选：只画某一个品牌的子榜（如只看 NVIDIA）
+      if (brands.length > 1) {
+        const bRow = document.createElement('div');
+        bRow.className = 'pick-row';
+        bRow.innerHTML = `<label class="pick-label">品牌</label>
+          <div class="pick-chips" id="ladBrandChips">
+            <button class="chip-mini${ladderUI.brand === 'all' ? ' on' : ''}" data-brand="all">全部</button>
+            ${brands.map(b => `<button class="chip-mini${ladderUI.brand === b ? ' on' : ''}" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}
+          </div>`;
+        side.appendChild(bRow);
+      }
+
+      // 关注型号：在图里高亮标出 —— 分享时最常问的是「我的卡排第几」
+      const markRow = document.createElement('div');
+      markRow.className = 'pick-row';
+      markRow.innerHTML = `<label class="pick-label">关注型号</label>
+        ${ladderUI.mark
+          ? `<button class="chip-mini on" id="ladMarkClear">取消关注：${esc(ladderUI.mark)} ✕</button>`
+          : `<input class="input-base" list="dl_ladmark" placeholder="搜索型号，标出它在榜中的位置…" value="">
+             <datalist id="dl_ladmark">${ladderSorted(cat).map(x =>
+               `<option value="${esc(x.name)}">第 ${cardRank(cat, x.name)} 名 · ${fmt(x.score)}${l.unit}</option>`).join('')}</datalist>`}`;
+      side.appendChild(markRow);
+
+      const tRow = document.createElement('div');
+      tRow.className = 'pick-row';
+      tRow.innerHTML = `<label class="pick-label">主题</label>
+        <div class="pick-chips" id="ladThemeChips">
+          <button class="chip-mini${ladderUI.theme === 'light' ? ' on' : ''}" data-theme="light">浅色</button>
+          <button class="chip-mini${ladderUI.theme === 'dark' ? ' on' : ''}" data-theme="dark">深色</button>
+        </div>`;
+      side.appendChild(tRow);
+
+      const tip = document.createElement('p');
+      tip.className = 'pick-tip';
+      tip.id = 'ladTip';
+      side.appendChild(tip);
+
+      // 事件
+      nRow.querySelectorAll('#ladNChips .chip-mini').forEach(b => {
+        b.onclick = () => { ladderUI.n = +b.dataset.n; drawSide(); drawLadder(cat); };
+      });
+      mRow.querySelectorAll('#ladModeChips .chip-mini').forEach(b => {
+        b.onclick = () => { ladderUI.mode = b.dataset.mode; drawSide(); drawLadder(cat); };
+      });
+      const bRow = side.querySelector('#ladBrandChips');
+      if (bRow) bRow.querySelectorAll('.chip-mini').forEach(b => {
+        b.onclick = () => { ladderUI.brand = b.dataset.brand; drawSide(); drawLadder(cat); };
+      });
+      tRow.querySelectorAll('#ladThemeChips .chip-mini').forEach(b => {
+        b.onclick = () => { ladderUI.theme = b.dataset.theme; drawSide(); drawLadder(cat); };
+      });
+      const clearBtn = markRow.querySelector('#ladMarkClear');
+      if (clearBtn) clearBtn.onclick = () => { ladderUI.mark = ''; drawSide(); drawLadder(cat); };
+      else {
+        const mi = markRow.querySelector('input');
+        mi.oninput = () => {
+          const v = mi.value.trim();
+          ladderUI.mark = l.items.some(x => x.name === v) ? v : '';
+          if (ladderUI.mark) {
+            // 命中即切到「取消关注」按钮态：输入框若残留选中值，datalist 会被过滤到只剩这一个候选，导致「再选选不上」
+            drawSide();
+            drawLadder(cat);
+          } else {
+            drawLadder(cat); // 输入中/清空中：保持输入框与焦点
+          }
+        };
+      }
+    }
+
+    drawSide();
+    drawLadder(cat);
+
+    // 说明文案：把口径讲清楚，避免读者误读横条长度
+    const d = ladderData(cat, ladderUI.n, ladderUI.mode, ladderUI.brand, ladderUI.mark);
+    const tipEl = document.getElementById('ladTip');
+    if (tipEl) {
+      let s = `图中显示 ${d.items.length} 项` + (d.items.length < d.fullTotal ? `（到第 ${d.items[d.items.length - 1].rank} 名）` : '')
+        + `。「相对榜首」列始终是该型号 ÷ 榜首的真实百分比；条长口径只影响横条长度：「相对榜首」= 按真实比例（末位条会短但不失真），「榜内相对」= 在图内这批型号里重新铺满（差距看得清，但会放大末位与榜首的落差）。`;
+      if (d.marked && d.marked.out) s += ` 已关注「${d.marked.name}」——它排第 ${d.marked.rank} 名，不在前 ${ladderUI.n} 名内，已追加到图末尾并标注。`;
+      tipEl.textContent = s;
+    }
+
+    panel.querySelector('#ladderClose').onclick = () => toggleLadderPanel(cat, false);
+    // 点击预览图全屏放大查看，点击任意处关闭
+    const previewWrap = panel.querySelector('.preview-wrap');
+    if (previewWrap) {
+      previewWrap.classList.add('preview-zoomable');
+      previewWrap.title = '点击放大查看';
+      previewWrap.onclick = () => {
+        const cvEl = document.getElementById('ladderCanvas');
+        if (!cvEl) return;
+        const lb = document.createElement('div');
+        lb.className = 'img-lightbox';
+        lb.innerHTML = `<img alt="天梯图大图" src="${cvEl.toDataURL('image/png')}">`;
+        lb.onclick = () => lb.remove();
+        document.body.appendChild(lb);
+      };
+    }
+    document.getElementById('ladderDl').onclick = () => {
+      CpuzzCard.download(document.getElementById('ladderCanvas'), `CPUzz-${cat}-ladder.png`);
+    };
+    document.getElementById('ladderCp').onclick = async () => {
+      try { await CpuzzCard.copyToClipboard(document.getElementById('ladderCanvas')); msg.textContent = '已复制到剪贴板'; }
+      catch (e) { msg.textContent = '复制失败：' + e.message + '（可用「下载 PNG」代替）'; }
+    };
+    document.getElementById('ladderLink').onclick = async () => {
+      const p = new URLSearchParams();
+      p.set('gen', '1');
+      p.set('gn', ladderUI.n);
+      p.set('gmode', ladderUI.mode);
+      if (ladderUI.brand && ladderUI.brand !== 'all') p.set('gbrand', ladderUI.brand);
+      if (ladderUI.mark) p.set('gmark', ladderUI.mark);
+      const base = location.protocol === 'file:' ? location.href.split('#')[0] : location.origin + location.pathname;
+      const url = base + '#/' + cat + '?' + p.toString();
+      try { await navigator.clipboard.writeText(url); msg.textContent = '链接已复制，打开即是这张图'; }
+      catch (e) { msg.textContent = '链接：' + url; }
+    };
+  }
+
+  // 面板展开/收起：不重绘整页，只切换显隐并更新预览
+  function toggleLadderPanel(cat, open) {
+    const panel = document.getElementById('ladderPanel');
+    if (!panel) return;
+    const btn = document.getElementById('ladderToggle');
+    if (open) {
+      if (!panel.dataset.mounted) {
+        mountLadderPanel(cat);
+        panel.dataset.mounted = '1';
+      } else {
+        drawLadder(cat);
+      }
+      panel.hidden = false;
+      if (btn) btn.textContent = '收起天梯图';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      panel.hidden = true;
+      if (btn) btn.textContent = '生成天梯图';
+    }
+  }
+
+
+  // ---- 工具页 ----
+  // 工具名 → 本地图标文件名（assets/icons/，由 fetch-icons.mjs 生成）
+  const TOOL_ICON = {
+    'CPU-Z': 'cpu-z', 'Cinebench 2024': 'cinebench', 'Geekbench 6': 'geekbench', 'Prime95': 'prime95',
+    'OCCT': 'occt', 'HWiNFO': 'hwinfo', 'Core Temp': 'coretemp', 'Process Lasso': 'processlasso',
+    'ThrottleStop': 'throttlestop', 'Intel XTU': 'intel-xtu', 'AMD Ryzen Master': 'ryzen-master',
+    'GPU-Z': 'gpu-z', '3DMark': '3dmark', 'FurMark': 'furmark', 'Unigine Superposition': 'superposition',
+    'MSI Afterburner': 'afterburner', 'CapFrameX': 'capframex', 'NVIDIA App': 'nvidia-app',
+    'MemTest86': 'memtest86', 'TestMem5': 'testmem5', 'AIDA64': 'aida64',
+    'CrystalDiskMark': 'cdmark', 'CrystalDiskInfo': 'cdinfo', 'DiskGenius': 'diskgenius', 'Victoria': 'victoria',
+    'RWEverything': 'rweverything', 'SIV': 'siv', 'Open Hardware Monitor': 'ohm',
+    'Ollama': 'ollama', 'LM Studio': 'lmstudio', 'llama.cpp': 'llamacpp', 'Open WebUI': 'openwebui',
+    'vLLM': 'vllm', 'ComfyUI': 'comfyui',
+    'Hugging Face': 'huggingface', '魔搭 ModelScope': 'modelscope', 'OpenRouter': 'openrouter',
+    '硅基流动': 'siliconflow', 'LMArena': 'lmarena', 'Civitai': 'civitai',
+  };
+  function viewTools() {
+    // 分类顺序与站点导航（CATS）对齐：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 算力
+    const tOrder = { llm: 0, cpu: 1, mb: 2, gpu: 3, ram: 4, ssd: 5, ai: 6 };
+    const cats = [...new Set(TOOLS.map(t => t.cat))].sort((a, b) => (tOrder[a] ?? 99) - (tOrder[b] ?? 99));
+    const catNames = { cpu: 'CPU 工具', mb: '主板工具', gpu: '显卡工具', ram: '内存工具', ssd: '硬盘工具', ai: '算力软件', llm: 'AI 模型工具' };
+    const catAccents = { cpu: '#2563eb', mb: '#0891b2', gpu: '#16a34a', ram: '#64748b', ssd: '#ea580c', ai: '#7c3aed', llm: '#db2777' };
+    app.innerHTML =
+      `<div class="h2">性能工具库</div>
+       <p class="h2-sub">按硬件分类的完整工具链：跑分定位 → 压测验稳 → 日常监控 → 场景优化。共 ${TOOLS.length} 款，均为官方渠道。</p>
+       <div class="tool-nav">${cats.map(c => {
+        const n = TOOLS.filter(t => t.cat === c).length;
+        return `<button class="chip-mini tool-nav-btn" data-target="sec-${c}"><i class="cat-dot" style="background:${catAccents[c] || '#64748b'}"></i>${catNames[c] || c} <b>${n}</b></button>`;
+      }).join('')}</div>
+       ${cats.map(c => {
+        const items = TOOLS.filter(t => t.cat === c);
+        return `<div class="score-section" id="sec-${c}">
+          <h3><i class="cat-dot" style="background:${catAccents[c] || '#64748b'}"></i>${catNames[c] || c} <span class="tool-count">${items.length} 款</span></h3>
+          <div class="tool-intro">${TOOL_INTROS[c] || ''}</div>
+          <div class="tools-grid">${items.map(t => {
+            const slug = TOOL_ICON[t.name];
+            const initial = (t.name[0] || '?').toUpperCase();
+            return `<a class="tool-card" href="${t.site}" target="_blank" rel="noopener" data-t="${TOOLS.indexOf(t)}">
+               <div class="tool-head">
+                 <span class="tool-ico">
+                   ${slug ? `<img src="assets/icons/${slug}.png" loading="lazy" alt="" data-ico="${slug}"
+                        onerror="if(!this.dataset.s){this.dataset.s=1;this.src='assets/icons/${slug}.ico'}else if(this.dataset.s==='1'){this.dataset.s=2;this.src='assets/icons/${slug}.svg'}else{this.style.display='none'}">` : ''}
+                   <span class="tool-ico-fb">${initial}</span>
+                 </span>
+                 <div class="tool-head-main">
+                   <div class="tool-name"></div>
+                   <span class="tool-tags">${(t.tags || []).map(g => `<i class="tool-tag">${g}</i>`).join('')}</span>
+                 </div>
+               </div>
+               <div class="tool-desc"></div>
+               <div class="tool-use"></div>
+             </a>`;
+          }).join('')}</div>
+        </div>`;
+      }).join('')}`;
+    app.querySelectorAll('.tool-card').forEach(el => {
+      const t = TOOLS[+el.dataset.t];
+      el.querySelector('.tool-name').textContent = t.name;
+      el.querySelector('.tool-desc').textContent = t.desc;
+      el.querySelector('.tool-use').textContent = '▸ ' + t.use;
+    });
+    // 顶部分类检索：点击平滑滚动到对应分类区
+    app.querySelectorAll('.tool-nav-btn').forEach(b => {
+      b.onclick = () => {
+        const sec = document.getElementById(b.dataset.target);
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+  }
+
+  // ---- 首页 hub（决策台）----
+  const ICON = {
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l4.5-4.5 3 3L15 12l5 5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
+    compare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 8h5M4 8l3 8M20 8h-5M20 8l-3 8"/></svg>',
+    tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.6 8.6a2.1 2.1 0 0 1-3-3z"/><path d="M6 6l3 3"/></svg>',
+  };
+
+  function viewHub(q) {
+    q = q || {};
+    const total = CATS.reduce((s, c) => s + LADDERS[c].items.length, 0);
+    const acts = [
+      { k: 'search', t: '查型号参数', d: `全站${CATS.length}榜即时搜索，含完整规格`, href: '#/cpu', c: '#2563eb' },
+      { k: 'compare', t: '型号对比', d: '最多 3 个型号逐项分胜负', href: '#/compare/cpu', c: '#0f766e' },
+      { k: 'card', t: '生成天梯图', d: '把任一榜单画成竖图，带水印可分享', href: '#/cpu?gen=1', c: '#d85a30' },
+      { k: 'tool', t: '性能工具', d: `${TOOLS.length} 款官方渠道直达`, href: '#/tools', c: '#7c3aed' },
+    ];
+    app.innerHTML =
+      `<section class="hero">
+         <h1>选硬件，先看数据。</h1>
+         <p class="hero-desc">${CATS.length}大硬件天梯榜 · 型号验机清单 · 一键生成分享图。数据驱动的选购与验机参考 —— 型号页里还有该型号的逐项核验判据，买二手先照着过一遍。</p>
+       </section>
+       <div class="act-grid">${acts.map(a => `
+         <a class="act-card" href="${a.href}" style="--ac:${a.c}">
+           <span class="act-ico">${ICON[a.k]}</span>
+           <span class="act-t">${a.t}</span>
+           <span class="act-d">${a.d}</span>
+         </a>`).join('')}</div>
+       <section class="qs-section">
+         <div class="qs-box">
+           <span class="qs-ico">${ICON.search}</span>
+           <input id="qs" class="input-base qs-input" type="search" placeholder="输入型号，全站${CATS.length}榜即时搜索（试试 9950X3D / RTX 5090 / DDR5-6000）" autocomplete="off">
+           <div id="qsRes" class="qs-res"></div>
+         </div>
+       </section>
+       <div class="h2 hub-h2">${CATS.length}大天梯榜</div>
+       <div class="hub-grid">${CATS.map(c => {
+        const l = LADDERS[c];
+        const top = [...l.items].sort((a, b) => b.score - a.score)[0];
+        const years = l.items.map(x => x.year);
+        return `<a class="hub-card" href="#/${c}" style="--accent:${l.accent || '#2563eb'}">
+            <div class="hub-badge">${l.badge || l.short}</div>
+            <div class="hub-body">
+              <div class="hub-card-name">${l.name}<span class="hub-card-count">${l.items.length} 项</span></div>
+              <div class="hub-card-desc">${l.desc}</div>
+              <div class="hub-card-years">${Math.min(...years)}–${Math.max(...years)} 年</div>
+            </div>
+            <div class="hub-card-top"><span>榜首 <b>${top.name}</b></span><span class="hub-top-score">${fmt(top.score)}${l.unit}</span></div>
+          </a>`;
+      }).join('')}
+       </div>
+       <div class="hub-strip">
+         <a class="chip" href="#/tools" style="text-decoration:none">性能工具库 — 覆盖全站 7 类硬件，共 ${TOOLS.length} 款官方渠道直达，顶部可分类跳转</a>
+         <span class="hub-total">全站收录 <b>${total}</b> 项硬件数据${(window.LIVE_STAMP && window.LIVE_STAMP) ? ` · 分值同步于 ${window.LIVE_STAMP}` : ''}</span>
+       </div>`;
+
+    const qs = document.getElementById('qs');
+    const res = document.getElementById('qsRes');
+    let t;
+    const runSearch = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const kw = qs.value.trim().toLowerCase();
+        if (!kw) { res.innerHTML = ''; res.classList.remove('on'); return; }
+        const hits = [];
+        CATS.forEach(c => {
+          LADDERS[c].items.forEach(it => {
+            const pos = it.name.toLowerCase().indexOf(kw);
+            if (pos >= 0) hits.push({ cat: c, it, head: pos === 0 ? 0 : 1 });
+          });
+        });
+        hits.sort((a, b) => a.head - b.head || b.it.score - a.it.score);
+        const top = hits.slice(0, 10);
+        res.innerHTML = top.length ? top.map(h => {
+          const l = LADDERS[h.cat];
+          return `<a class="qs-item" href="#/${h.cat}/${enc(h.it.name)}">
+            <span class="qs-badge" style="background:${l.accent || '#2563eb'}">${l.short}</span>
+            <span class="qs-name">${esc(h.it.name)}</span>
+            <span class="qs-score">${fmt(h.it.score)}${l.unit}</span>
+          </a>`;
+        }).join('') + (hits.length > 10 ? `<p class="qs-more">还有 ${hits.length - 10} 个匹配，继续输入可缩小范围</p>` : '')
+          : '<p class="qs-empty">没有匹配的型号，换个关键词试试</p>';
+        res.classList.add('on');
+      }, 120);
+    };
+    qs.oninput = runSearch;
+    if (q.q) { qs.value = q.q; runSearch(); }
+    qs.onkeydown = e => {
+      if (e.key === 'Enter') {
+        const first = res.querySelector('.qs-item');
+        if (first) location.hash = first.getAttribute('href');
+      }
+    };
+    qsResEl = res;
+  }
+  // 点击页面空白处收起搜索结果（只注册一次，避免重复监听）
+  let qsResEl = null;
+  document.addEventListener('click', e => {
+    if (qsResEl && !e.target.closest('.qs-box')) qsResEl.classList.remove('on');
+  });
+
+  // ---- 悬浮对比条 ----
+  function updateTray(cat) {
+    if (!cat || !LADDERS[cat]) { tray.hidden = true; return; }
+    const sel = getCmp(cat);
+    if (sel.length === 0 || location.hash.startsWith('#/compare')) { tray.hidden = true; return; }
+    tray.hidden = false;
+    tray.innerHTML = '';
+    sel.forEach(name => {
+      const x = document.createElement('span');
+      x.className = 'chip-x';
+      x.textContent = name + ' ×';
+      x.onclick = () => { setCmp(cat, getCmp(cat).filter(n => n !== name)); updateTray(cat); route(); };
+      tray.appendChild(x);
+    });
+    const clear = document.createElement('button');
+    clear.className = 'clear'; clear.textContent = '清空';
+    clear.onclick = () => { setCmp(cat, []); updateTray(cat); route(); };
+    tray.appendChild(clear);
+    const go = document.createElement('button');
+    go.className = 'go'; go.textContent = '开始对比';
+    go.disabled = sel.length < 2;
+    go.onclick = () => { location.hash = '#/compare/' + cat; };
+    tray.appendChild(go);
+  }
+
+  // ---- 路由 ----
+  function route() {
+    const h = location.hash || '#/';
+    const [rawPath, qs] = h.split('?');
+    const q = {};
+    (qs || '').split('&').filter(Boolean).forEach(kv => {
+      const i = kv.indexOf('=');
+      const k = i < 0 ? kv : kv.slice(0, i);
+      const v = i < 0 ? '' : kv.slice(i + 1);
+      const key = decodeURIComponent(k), val = decodeURIComponent(v);
+      if (key in q) q[key] = [].concat(q[key], val); else q[key] = val;
+    });
+    const parts = rawPath.replace(/^#\//, '').split('/').filter(Boolean);
+    // 旧深链兼容：#/ssd、#/hdd、#/compare/ssd 等统一归到合并后的 disk 榜
+    parts.forEach((p, i) => { if (CAT_ALIAS[p]) parts[i] = CAT_ALIAS[p]; });
+    let current = catOf(rawPath);
+    buildNav(parts[0] === 'tools' ? 'tools'
+      : parts.length === 0 ? '/' : current || '/');
+    if (parts[0] === 'card') {
+      // 旧版独立生图页已并入各分类页 —— 保留重定向，老链接不至于失效
+      const cat = LADDERS[q.cat] ? q.cat : 'cpu';
+      const p = new URLSearchParams();
+      p.set('gen', '1');
+      if (q.n != null) p.set('gn', q.n);
+      if (q.mode) p.set('gmode', q.mode);
+      if (q.brand) p.set('gbrand', q.brand);
+      if (q.mark) p.set('gmark', q.mark);
+      location.replace('#/' + cat + '?' + p.toString());
+      return;
+    }
+    if (parts.length === 0) viewHub(q);
+    else if (LADDERS[parts[0]]) {
+      current = parts[0];
+      if (parts[1] === undefined) viewLadder(parts[0], q);
+      else viewDetail(parts[0], dec(parts[1]));
+    }
+    else if (parts[0] === 'compare' && LADDERS[parts[1]]) { current = parts[1]; viewCompare(parts[1]); }
+    else if (parts[0] === 'tools') viewTools();
+    else viewHub();
+    updateTray(current);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
