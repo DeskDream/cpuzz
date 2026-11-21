@@ -266,7 +266,7 @@
     const max = Math.max(...list.map(x => x.score), 1);
     document.getElementById('status').textContent = list.length
       ? (state.sort === 'value'
-        ? `共 ${list.length} 项有参考价 · 按性价比（${ladder.scoreLabel}/百元）排序 · ${window.PRICE_STAMP || ''} 行情 · 无参考价型号已隐藏`
+        ? `共 ${list.length} 项有参考价 · 按性价比（${ladder.scoreLabel}/百元）排序 · ${window.PRICE_STAMP || ''} 行情 · 无参考价型号已隐藏${cat === 'disk' ? ' · 机械盘价值对比请先用「类型」筛选' : ''}`
         : `共 ${list.length} 项 · 点击任意行查看完整规格`)
       : '没有匹配的型号';
     const singles = (window.SINGLE || {})[cat] || {};
