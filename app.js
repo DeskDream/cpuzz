@@ -930,11 +930,11 @@
        <p class="h2-sub">按硬件分类的完整工具链：跑分定位 → 压测验稳 → 日常监控 → 场景优化。共 ${TOOLS.length} 款，均为官方渠道。</p>
        <div class="tool-nav">${cats.map(c => {
         const n = TOOLS.filter(t => t.cat === c).length;
-        return `<button class="chip-mini tool-nav-btn" data-target="sec-${c}"><i class="cat-dot" style="background:${catAccents[c] || '#64748b'}"></i>${catNames[c] || c} <b>${n}</b></button>`;
+        return `<button class="chip-mini tool-nav-btn" data-target="sec-${c}" style="--fl:${catAccents[c] || '#64748b'}"><i class="cat-dot" style="background:${catAccents[c] || '#64748b'}"></i>${catNames[c] || c} <b>${n}</b></button>`;
       }).join('')}</div>
        ${cats.map(c => {
         const items = TOOLS.filter(t => t.cat === c);
-        return `<div class="score-section" id="sec-${c}">
+        return `<div class="score-section" id="sec-${c}" style="--fl:${catAccents[c] || '#64748b'}">
           <h3><i class="cat-dot" style="background:${catAccents[c] || '#64748b'}"></i>${catNames[c] || c} <span class="tool-count">${items.length} 款</span></h3>
           <div class="tool-intro">${TOOL_INTROS[c] || ''}</div>
           <div class="tools-grid">${items.map(t => {
@@ -1103,9 +1103,18 @@
   function viewChecks() {
     const riskText = { high: '必查', mid: '建议', low: '进阶' };
     const checkCats = CATS.filter(c => (CHECKS[c] || []).length);
+    const allChecks = checkCats.flatMap(c => CHECKS[c]);
+    const rc = { high: 0, mid: 0, low: 0 };
+    allChecks.forEach(x => { rc[x.risk] = (rc[x.risk] || 0) + 1; });
     app.innerHTML =
       `<div class="h2">二手验机指南</div>
-       <p class="h2-sub">${checkCats.length} 类部件 · ${checkCats.reduce((s, c) => s + CHECKS[c].length, 0)} 条核验判据。买二手先照着过一遍；每个型号详情页还会自动提示与该型号匹配的专项检查。</p>
+       <p class="h2-sub">${checkCats.length} 类部件 · ${allChecks.length} 条核验判据。买二手先照着过一遍；每个型号详情页还会自动提示与该型号匹配的专项检查。</p>
+       <div class="chk-legend">
+         <span><i class="risk-dot risk-high"></i>必查 ${rc.high} 条 — 踩坑重灾区，逐条过</span>
+         <span><i class="risk-dot risk-mid"></i>建议 ${rc.mid} 条 — 影响体验，值得花十分钟</span>
+         <span><i class="risk-dot risk-low"></i>进阶 ${rc.low} 条 — 有设备 / 经验再做</span>
+         <span class="chk-legend-count">共 ${allChecks.length} 条 · 红点越多越优先</span>
+       </div>
        ${checkCats.map(c => {
         const l = LADDERS[c], cs = CHECKS[c] || [];
         if (!cs.length) return '';
@@ -1184,13 +1193,25 @@
       const fit = fitAll.slice(0, 6);
       const single = fitAll.length;
       const two = cards.filter(c => c.vram * 2 >= total * 1.12 && c.vram < total * 1.02).slice(0, 3);
+      const verdict = p <= 0 ? '' : single > 0
+        ? '<span class="calc-verdict calc-verdict--ok">✓ 单卡可跑 · 已按「显存最小够用」排序</span>'
+        : two.length > 0
+          ? '<span class="calc-verdict calc-verdict--dual">△ 单卡放不下 · 双卡可行</span>'
+          : '<span class="calc-verdict calc-verdict--none">✕ 现有算力卡放不下 · 降位宽或缩短上下文</span>';
+      const bar = (gb, cap) => `<i class="calc-fitbar"><u style="width:${Math.min(100, Math.round(gb / cap * 100))}%;background:${gb / cap < 1.15 ? '#f59e0b' : '#16a34a'}"></u></i>`;
       out.innerHTML =
-        `<div class="calc-total"><span class="calc-num">${total.toFixed(1)}</span> GB <span class="calc-cap">建议显存（权重 ${wGB.toFixed(1)} + KV ${kvGB.toFixed(1)} + 开销 1.5）</span></div>
+        `<div class="calc-total"><span class="calc-num">${total.toFixed(1)}</span> GB <span class="calc-cap">建议显存</span>
+           <div class="calc-tiles">
+             <span class="calc-tile">权重 <b>${wGB.toFixed(1)}</b> GB</span>
+             <span class="calc-tile">KV 缓存 <b>${kvGB.toFixed(1)}</b> GB</span>
+             <span class="calc-tile">运行开销 <b>1.5</b> GB</span>
+           </div></div>
+         ${verdict}
          ${p <= 0 ? '<p class="status">请输入参数量</p>' : `
          <div class="calc-sec"><h4>单卡放得下（${single} 款）</h4>
-           ${fit.length ? fit.map(c => `<a class="calc-card" href="#/ai/${enc(c.name)}"><b>${c.name}</b><span>${c.vram} GB · ${fmt(c.score)} 分</span></a>`).join('') : '<p class="calc-none">单卡没有 —— 看双卡方案或换更低位宽量化</p>'}
+           ${fit.length ? fit.map(c => `<a class="calc-card" href="#/ai/${enc(c.name)}"><span class="calc-card-line"><b>${c.name}</b><span>${c.vram} GB · ${fmt(c.score)} 分</span></span>${bar(c.vram, total)}</a>`).join('') : '<p class="calc-none">单卡没有 —— 看双卡方案或换更低位宽量化</p>'}
          </div>
-         ${two.length ? `<div class="calc-sec"><h4>双卡可行</h4>${two.map(c => `<a class="calc-card calc-card--2" href="#/ai/${enc(c.name)}"><b>${c.name} × 2</b><span>${c.vram} GB × 2 · ${fmt(c.score)} 分</span></a>`).join('')}</div>` : ''}`}
+         ${two.length ? `<div class="calc-sec"><h4>双卡可行（显存 × 2）</h4>${two.map(c => `<a class="calc-card calc-card--2" href="#/ai/${enc(c.name)}"><span class="calc-card-line"><b>${c.name} × 2</b><span>${c.vram} GB × 2 · ${fmt(c.score)} 分</span></span>${bar(c.vram * 2, total)}</a>`).join('')}</div>` : ''}`}
          <p class="calc-note">推荐按「显存最小够用」排序（买对不买贵）；同容量下吞吐分越高 token 速度越快，选卡再看「显存带宽」列。</p>`;
     }
     document.getElementById('calcP').oninput = render;
@@ -1226,21 +1247,35 @@
       const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '公开资料整理 · 编辑加权评分', ram: '厂商标称（频率 × 通道）', disk: 'SSD=标称顺序读 / 机械盘=PassMark 实测', ai: '厂商标称 FP16 算力', llm: '竞技场 Elo 快照 · 嵌入=MTEB' }[c];
       return `<tr><td><i class="cat-dot" style="background:${l.accent}"></i>${l.name}</td><td>${l.items.length} 条</td><td>${src}</td></tr>`;
     }).join('');
+    const totalItems = CATS.reduce((s, c) => s + LADDERS[c].items.length, 0);
+    const checksTotal = CATS.reduce((s, c) => s + (CHECKS[c] || []).length, 0);
     app.innerHTML =
       `<div class="h2">关于 CPUzz</div>
        <p class="h2-sub">数据驱动的硬件选购与验机参考 —— 天梯榜、对比、验机清单、部署计算器，全部纯静态、无追踪、免费开放。</p>
-       <div class="about-grid">
-         <div class="score-section"><h3>数据口径</h3>
+       <div class="about-stats">
+         <span class="about-stat"><b>${CATS.length}</b>大天梯榜</span>
+         <span class="about-stat"><b>${totalItems}</b>条硬件数据</span>
+         <span class="about-stat"><b>${TOOLS.length}</b>款性能工具</span>
+         <span class="about-stat"><b>${checksTotal}</b>条验机判据</span>
+       </div>
+       <div class="score-section"><h3>数据口径</h3>
+         <div class="about-card">
            <table class="about-table"><tr><th>榜单</th><th>条目</th><th>来源 / 口径</th></tr>${rows}</table>
            <p class="about-note">分值同步日期见各榜单页顶部（CPU / 显卡为 PassMark 实时快照）；二手参考价更新日期见性价比排序的状态栏。</p>
          </div>
+       </div>
+       <div class="about-grid">
          <div class="score-section"><h3>免责声明</h3>
-           <p class="about-p">本站数据为<b>相对比较参考</b>：分值来自公开基准的整理与换算，不构成官方跑分；二手参考价为市场行情整理，<b>不构成交易依据</b>；验机清单为经验性核验建议，不能替代专业检测。购买决策请以实物实测与官方数据为准。</p>
-           <p class="about-p">各榜内部分值口径一致、可横向比较；<b>跨榜、跨类型（如 SSD vs 机械盘、文本 vs 视频模型）量纲不同，不可直接比较</b>，请使用页面提供的筛选维度。</p>
+           <div class="about-card">
+             <p class="about-p" style="margin-top:0">本站数据为<b>相对比较参考</b>：分值来自公开基准的整理与换算，不构成官方跑分；二手参考价为市场行情整理，<b>不构成交易依据</b>；验机清单为经验性核验建议，不能替代专业检测。购买决策请以实物实测与官方数据为准。</p>
+             <p class="about-p">各榜内部分值口径一致、可横向比较；<b>跨榜、跨类型（如 SSD vs 机械盘、文本 vs 视频模型）量纲不同，不可直接比较</b>，请使用页面提供的筛选维度。</p>
+           </div>
          </div>
          <div class="score-section"><h3>路线图</h3>
-           <p class="about-p">已排期：核显 / 笔记本硬件分榜数据评估、性价比参考价扩容（内存 / 主板）、跨榜对比。</p>
-           <p class="about-p">技术栈：纯静态站（原生 JS，无框架无构建），数据全部在一个 <b>data.js</b> 里，欢迎对照 README 自查数据口径。</p>
+           <div class="about-card">
+             <p class="about-p" style="margin-top:0">已排期：核显 / 笔记本硬件分榜数据评估、性价比参考价扩容（内存 / 主板）、跨榜对比。</p>
+             <p class="about-p">技术栈：纯静态站（原生 JS，无框架无构建），数据全部在一个 <b>data.js</b> 里，欢迎对照 README 自查数据口径。</p>
+           </div>
          </div>
        </div>`;
   }
