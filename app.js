@@ -379,12 +379,15 @@
       valueRank = priced.slice().sort((a, b) => (b.score / priceMap[b.name]) - (a.score / priceMap[a.name]))
         .findIndex(x => x.name === item.name) + 1;
     }
+    // 发布时间：精确到月（ITEM_YM 集中映射），无月份数据的回落到年份
+    const ymRaw = item.ym || (window.ITEM_YM || {})[item.name];
+    const ymStr = ymRaw ? `${ymRaw.slice(0, 4)} 年 ${+ymRaw.slice(5, 7)} 月` : `${item.year} 年`;
     app.innerHTML =
       `<a class="back-link" href="#/${cat}">← 返回${ladder.short}天梯</a>
        <div class="detail-title"></div>
-       <p class="h2-sub">本榜第 ${rank} / ${total} 名 · ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit} · ${item.year} 年${tier ? ' · ' + tier + '段位' : ''}</p>
+       <p class="h2-sub">本榜第 ${rank} / ${total} 名 · ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit} · ${ymStr}${tier ? ' · ' + tier + '段位' : ''}</p>
        <div class="detail-actions"><button class="rank-cmp-btn" id="detailCmp"></button><a class="rank-cmp-btn detail-cmp-link" href="#/compare/${cat}">去对比页</a><a class="rank-cmp-btn detail-cmp-link" href="#/${cat}?gen=1&gmark=${enc(item.name)}">在天梯图上标出此型号</a></div>
-       <p class="detail-summary">${summaryBits.join('，')}，${item.year} 年发布。综合 ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit}，在全榜 ${total} 款中排第 ${rank} 位（超过 ${pct}% 的型号）${tier && tierRank ? `；${tier}段位内第 ${tierRank} / ${tierTotal} 名` : ''}${single != null ? `；单核 ${fmt(single)}，单核排名第 ${singleRank} 位` : ''}。</p>
+       <p class="detail-summary">${summaryBits.join('，')}，${ymStr}发布。综合 ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit}，在全榜 ${total} 款中排第 ${rank} 位（超过 ${pct}% 的型号）${tier && tierRank ? `；${tier}段位内第 ${tierRank} / ${tierTotal} 名` : ''}${single != null ? `；单核 ${fmt(single)}，单核排名第 ${singleRank} 位` : ''}。</p>
        <div class="spec-chips">${item.m.filter(s => s[1]).slice(0, 4).map(s => `<span class="spec-chip"><em>${s[0]}</em>${s[1]}</span>`).join('')}</div>
        <div class="score-section">
          <h3>性能相对榜首</h3>
@@ -421,7 +424,7 @@
          <h3>完整规格</h3>
          <table class="detail-table">
            ${item.m.map(s => `<tr><th>${s[0]}</th><td>${s[1]}</td></tr>`).join('')}
-           <tr><th>发布年份</th><td>${item.year} 年</td></tr>
+           <tr><th>发布时间</th><td>${ymStr}</td></tr>
          </table>
        </div>
        <div class="score-section">
