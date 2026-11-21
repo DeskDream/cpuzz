@@ -32,6 +32,32 @@ const TOOLS = [
   ['openwebui', 'https://github.com/open-webui/open-webui'],
   ['vllm', 'https://github.com/vllm-project/vllm'],
   ['comfyui', 'https://github.com/comfyanonymous/ComfyUI'],
+  // 二轮补抓：此前缺失的 10 个
+  ['victoria', 'https://hddguru.com/'],
+  ['rweverything', 'http://rweverything.com/'],
+  ['siv', 'https://rh-software.com/'],
+  ['ohm', 'https://openhardwaremonitor.org/'],
+  ['huggingface', 'https://huggingface.co/'],
+  ['modelscope', 'https://modelscope.cn/'],
+  ['openrouter', 'https://openrouter.ai/'],
+  ['siliconflow', 'https://siliconflow.cn/'],
+  ['lmarena', 'https://lmarena.ai/'],
+  ['civitai', 'https://civitai.com/'],
+  // 模型官网 / 开发者站点
+  ['chatgpt', 'https://chatgpt.com/'],
+  ['claude', 'https://claude.ai/'],
+  ['gemini', 'https://aistudio.google.com/'],
+  ['grok', 'https://grok.com/'],
+  ['deepseek', 'https://chat.deepseek.com/'],
+  ['kimi', 'https://www.kimi.com/'],
+  ['qwen', 'https://www.tongyi.com/'],
+  ['doubao', 'https://www.doubao.com/'],
+  ['chatglm', 'https://chatglm.cn/'],
+  ['yuanbao', 'https://yuanbao.tencent.com/'],
+  ['yiyan', 'https://yiyan.baidu.com/'],
+  ['minimax', 'https://www.minimaxi.com/'],
+  ['llama', 'https://www.llama.com/'],
+  ['mistral', 'https://mistral.ai/'],
 ];
 
 await fs.mkdir('assets/icons', { recursive: true });

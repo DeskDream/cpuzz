@@ -24,8 +24,7 @@
     ram: '思路：MemTest86 验基本稳定 → 超频后 TestMem5 深度压测 → AIDA64 量化带宽与延迟收益。',
     disk: '思路：CrystalDiskMark 测速对标称 → DiskInfo 盯健康度 → 机械盘用 Victoria 扫坏道 → DiskGenius 处理分区与数据。',
     mb: '思路：CPU-Z 查型号与 BIOS 版本 → HWiNFO 盯传感器 → RWEverything 读底层信息。',
-    llm: '思路：Hugging Face / 魔搭下模型 → OpenRouter / 硅基流动调 API → LMArena 看口碑排行。',
-    ai: '思路：Ollama / LM Studio 一键本地跑模型 → 进阶 llama.cpp / vLLM 自托管 → 图像视频用 ComfyUI。显卡选型看「算力天梯」。',
+    llm: '思路：ChatGPT / Claude / DeepSeek 等官网直接用 → Hugging Face / 魔搭下开源模型 → Ollama / LM Studio 本地跑 → OpenRouter / 硅基流动统一调 API → LMArena 看口碑排行。绘图视频工作流用 ComfyUI。',
   };
 
   function catOf(hash) {
@@ -948,17 +947,22 @@
     'MemTest86': 'memtest86', 'TestMem5': 'testmem5', 'AIDA64': 'aida64',
     'CrystalDiskMark': 'cdmark', 'CrystalDiskInfo': 'cdinfo', 'DiskGenius': 'diskgenius', 'Victoria': 'victoria',
     'RWEverything': 'rweverything', 'SIV': 'siv', 'Open Hardware Monitor': 'ohm',
+    'Victoria': 'victoria',
     'Ollama': 'ollama', 'LM Studio': 'lmstudio', 'llama.cpp': 'llamacpp', 'Open WebUI': 'openwebui',
     'vLLM': 'vllm', 'ComfyUI': 'comfyui',
     'Hugging Face': 'huggingface', '魔搭 ModelScope': 'modelscope', 'OpenRouter': 'openrouter',
     '硅基流动': 'siliconflow', 'LMArena': 'lmarena', 'Civitai': 'civitai',
+    'ChatGPT': 'chatgpt', 'Claude': 'claude', 'Google AI Studio': 'gemini', 'Grok': 'grok',
+    'DeepSeek': 'deepseek', 'Kimi': 'kimi', '通义千问 Qwen': 'qwen', '豆包': 'doubao',
+    '智谱清言': 'chatglm', '腾讯元宝': 'yuanbao', '文心一言': 'yiyan', 'MiniMax': 'minimax',
+    'Llama': 'llama', 'Mistral AI': 'mistral',
   };
   function viewTools() {
-    // 分类顺序与站点导航（CATS）对齐：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 算力
-    const tOrder = { llm: 0, cpu: 1, mb: 2, gpu: 3, ram: 4, ssd: 5, ai: 6 };
+    // 分类顺序与站点导航（CATS）对齐：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘（算力软件已并入 AI 模型工具）
+    const tOrder = { llm: 0, cpu: 1, mb: 2, gpu: 3, ram: 4, ssd: 5 };
     const cats = [...new Set(TOOLS.map(t => t.cat))].sort((a, b) => (tOrder[a] ?? 99) - (tOrder[b] ?? 99));
-    const catNames = { cpu: 'CPU 工具', mb: '主板工具', gpu: '显卡工具', ram: '内存工具', ssd: '硬盘工具', ai: '算力软件', llm: 'AI 模型工具' };
-    const catAccents = { cpu: '#2563eb', mb: '#0891b2', gpu: '#16a34a', ram: '#64748b', ssd: '#ea580c', ai: '#7c3aed', llm: '#db2777' };
+    const catNames = { cpu: 'CPU 工具', mb: '主板工具', gpu: '显卡工具', ram: '内存工具', ssd: '硬盘工具', llm: 'AI 模型工具' };
+    const catAccents = { cpu: '#2563eb', mb: '#0891b2', gpu: '#16a34a', ram: '#64748b', ssd: '#ea580c', llm: '#db2777' };
     app.innerHTML =
       `<div class="h2">性能工具库</div>
        <p class="h2-sub">按硬件分类的完整工具链：跑分定位 → 压测验稳 → 日常监控 → 场景优化。共 ${TOOLS.length} 款，均为官方渠道。</p>
@@ -1150,6 +1154,12 @@
     const allChecks = checkCats.flatMap(c => CHECKS[c]);
     const rc = { high: 0, mid: 0, low: 0 };
     allChecks.forEach(x => { rc[x.risk] = (rc[x.risk] || 0) + 1; });
+    const FLOW = [
+      { t: '收货时 · 验外观', d: '当面签收，全程录像开箱。查外包装封条是否二次粘贴、机身外观有无磕碰划痕、螺丝孔与接口是否有使用痕迹。有异常当场拒收，别签"已验货"。' },
+      { t: '首次开机 · 核配置', d: '开机进 BIOS 或用 CPU-Z / GPU-Z 核对配置是否与描述一致；CrystalDiskInfo 查硬盘通电次数与写入量，判断是否为翻新或高使用量二手机。' },
+      { t: '压力测试 · 验稳定', d: '烤机 30 分钟以上（Prime95 / FurMark）看温度曲线与是否会降频、蓝屏、花屏；内存跑 MemTest86 四轮，过不了任何一轮都别收。' },
+      { t: '深度核验 · 留凭证', d: '序列号去官网查保修状态与激活日期；跑分（Cinebench / 3DMark）对比天梯榜是否达到应有水准；聊天记录截图保留交易凭证，出问题好维权。' },
+    ];
     app.innerHTML =
       `<div class="h2">二手验机指南</div>
        <p class="h2-sub">${checkCats.length} 类部件 · ${allChecks.length} 条核验判据。买二手先照着过一遍；每个型号详情页还会自动提示与该型号匹配的专项检查。</p>
@@ -1158,6 +1168,15 @@
          <span><i class="risk-dot risk-mid"></i>建议 ${rc.mid} 条 — 影响体验，值得花十分钟</span>
          <span><i class="risk-dot risk-low"></i>进阶 ${rc.low} 条 — 有设备 / 经验再做</span>
          <span class="chk-legend-count">共 ${allChecks.length} 条 · 红点越多越优先</span>
+       </div>
+       <div class="score-section chk-flow-sec">
+         <h3><i class="cat-dot" style="background:#d85a30"></i>通用验机流程 <span class="tool-count">四步走</span></h3>
+         <div class="chk-flow">${FLOW.map((s, i) => `
+           <div class="chk-step">
+             <span class="chk-step-n">${i + 1}</span>
+             <div class="chk-step-body"><b>${s.t}</b><p>${s.d}</p></div>
+           </div>`).join('')}</div>
+         <p class="chk-flow-tip">流程里用到的工具在 <a href="#/tools">性能工具库</a> 均可直达官方下载；各部件的专项判据见下方分类清单。</p>
        </div>
        ${checkCats.map(c => {
         const l = LADDERS[c], cs = CHECKS[c] || [];
@@ -1197,7 +1216,9 @@
     const PRESETS = [
       { label: 'Qwen3-8B', p: 8, kv: 'gqa' },
       { label: 'Qwen3-32B', p: 32, kv: 'gqa' },
+      { label: 'gpt-oss-120B', p: 120, kv: 'gqa' },
       { label: 'Llama-3-70B', p: 70, kv: 'gqa' },
+      { label: 'Qwen3-235B（MoE）', p: 235, kv: 'gqa' },
       { label: 'DeepSeek-R1（满血）', p: 671, kv: 'mla' },
       { label: 'GLM-4.7', p: 355, kv: 'gqa' },
     ];
@@ -1225,6 +1246,18 @@
            <div class="pick-tip">估算公式：权重 ≈ 参数量 × 位宽÷8；KV ≈ 每 token 0.25 MB（GQA 经验值）× 上下文；另留 ~1.5 GB 运行开销。多卡部署时显存不可简单相加（有通信开销）。</div>
          </div>
          <div class="calc-out" id="calcOut" aria-live="polite"></div>
+       </div>
+       <div class="score-section calc-scene-sec">
+         <h3><i class="cat-dot" style="background:#7c3aed"></i>典型场景速查 <span class="tool-count">按需求对号入座</span></h3>
+         <div class="tbl-scroll"><table class="about-table calc-scene">
+           <tr><th>场景</th><th>模型规模</th><th>量化</th><th>上下文</th><th>显存需求</th><th>参考显卡</th></tr>
+           <tr><td>本地日常聊天</td><td>7–8B</td><td>Q4</td><td>8K</td><td>≈ 8.5 GB</td><td>12G 单卡（RTX 3060 12G / 4060 Ti 16G）</td></tr>
+           <tr><td>写作与中等代码</td><td>32B</td><td>Q4</td><td>8K</td><td>≈ 23 GB</td><td>24G 单卡（RTX 4090 / 3090）</td></tr>
+           <tr><td>本地生产力推理</td><td>70B</td><td>Q4</td><td>8K</td><td>≈ 46 GB</td><td>双卡 2×24G 或 48G 专业卡</td></tr>
+           <tr><td>视觉多模态理解</td><td>7–32B VL</td><td>Q4</td><td>8K</td><td>8–24 GB</td><td>12–24G 单卡</td></tr>
+           <tr><td>满血 DeepSeek-R1</td><td>671B（MLA）</td><td>Q4</td><td>32K</td><td>≈ 410 GB</td><td>云端 API / 多卡服务器</td></tr>
+         </table></div>
+         <p class="chk-flow-tip">显存需求与上方计算器同一口径（权重 + KV + 开销）；追求长上下文时 KV 缓存会显著膨胀，先在计算器里把上下文拉高试一遍再决定买卡。</p>
        </div>`;
     const st = { bpw: 4.8, ctx: 8192, kvmb: 0.25 };
     const out = document.getElementById('calcOut');
