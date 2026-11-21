@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://cpuzz.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://cpuzz.com/#/llm</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://cpuzz.com/#/cpu</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://cpuzz.com/#/mb</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cpuzz.com/#/gpu</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://cpuzz.com/#/ram</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://cpuzz.com/#/disk</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cpuzz.com/#/ai</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://cpuzz.com/#/tools</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://cpuzz.com/#/checks</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://cpuzz.com/#/calc</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://cpuzz.com/#/about</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+</urlset>

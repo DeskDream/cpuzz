@@ -45,6 +45,8 @@
     mk('#/', '首页', '/');
     CATS.forEach(c => mk('#/' + c, LADDERS[c].short, c));
     mk('#/tools', '性能工具', 'tools');
+    mk('#/checks', '验机', 'checks');
+    mk('#/calc', '计算器', 'calc');
   }
 
   // ---- 通用榜单 ----
@@ -1093,6 +1095,164 @@
     tray.appendChild(go);
   }
 
+  // ---- 验机指南聚合页 ----
+  function viewChecks() {
+    const riskText = { high: '必查', mid: '建议', low: '进阶' };
+    const checkCats = CATS.filter(c => (CHECKS[c] || []).length);
+    app.innerHTML =
+      `<div class="h2">二手验机指南</div>
+       <p class="h2-sub">${checkCats.length} 类部件 · ${checkCats.reduce((s, c) => s + CHECKS[c].length, 0)} 条核验判据。买二手先照着过一遍；每个型号详情页还会自动提示与该型号匹配的专项检查。</p>
+       ${checkCats.map(c => {
+        const l = LADDERS[c], cs = CHECKS[c] || [];
+        if (!cs.length) return '';
+        return `<div class="score-section" style="--fl:${l.accent}">
+          <h3><i class="cat-dot" style="background:${l.accent}"></i>${l.name}验机 <span class="tool-count">${cs.length} 条</span>
+            <a class="chk-go" href="#/${c}">进入${l.short}榜 →</a></h3>
+          <div class="check-card">
+            ${cs.map(x => `<div class="check-row">
+              <span><i class="risk-dot risk-${x.risk}"></i>${x.title} <em class="chk-tag">${riskText[x.risk] || '建议'}</em></span>
+              <span class="check-tool">${x.tool}</span>
+              <span class="chk-signal"><b class="ok">正常</b> ${x.ok}<br><b class="bad">异常</b> ${x.bad}</span>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}`;
+  }
+
+  // ---- 显存部署计算器 ----
+  function viewCalc() {
+    const QUANT = [
+      { k: 'fp16', label: 'FP16 / BF16', bpw: 16 },
+      { k: 'q8', label: 'Q8 / INT8', bpw: 8.5 },
+      { k: 'q6', label: 'Q6_K', bpw: 6.6 },
+      { k: 'q5', label: 'Q5_K_M', bpw: 5.7 },
+      { k: 'q4', label: 'Q4_K_M', bpw: 4.8 },
+      { k: 'q3', label: 'Q3_K_M', bpw: 3.9 },
+      { k: 'q2', label: 'Q2_K', bpw: 2.6 },
+    ];
+    const CTX = [2048, 8192, 32768, 131072];
+    const KVP = [
+      { k: 'gqa', label: 'GQA（Llama / Qwen 近代模型）', mb: 0.25 },
+      { k: 'mha', label: 'MHA（旧架构稠密模型）', mb: 1.0 },
+      { k: 'mla', label: 'MLA（DeepSeek V3 / R1）', mb: 0.07 },
+      { k: 'skip', label: '忽略 KV（仅估权重）', mb: 0 },
+    ];
+    const PRESETS = [
+      { label: 'Qwen3-8B', p: 8, kv: 'gqa' },
+      { label: 'Qwen3-32B', p: 32, kv: 'gqa' },
+      { label: 'Llama-3-70B', p: 70, kv: 'gqa' },
+      { label: 'DeepSeek-R1（满血）', p: 671, kv: 'mla' },
+      { label: 'GLM-4.7', p: 355, kv: 'gqa' },
+    ];
+    const cards = LADDERS.ai.items
+      .map(x => ({ name: x.name, vram: ((x.m || []).find(s => s[0] === '显存') || [])[2] || 0, score: x.score }))
+      .filter(x => x.vram > 0).sort((a, b) => b.score - a.score);
+    app.innerHTML =
+      `<div class="h2">显存部署计算器</div>
+       <p class="h2-sub">本地跑大模型要多少显存？参数量 × 量化位宽 + KV 缓存粗算，并从「算力天梯」里列出放得下的卡。结果为静态估算，实际以框架实测为准。</p>
+       <div class="calc-layout">
+         <div class="calc-side">
+           <div class="pick-row"><label class="pick-label">模型参数量（B）</label>
+             <input id="calcP" class="input-base" type="number" min="0.1" step="0.5" value="7">
+             <div class="pick-chips" id="calcPresets">${PRESETS.map(p => `<button class="chip-mini" data-p="${p.p}" data-kv="${p.kv}">${p.label}</button>`).join('')}</div>
+           </div>
+           <div class="pick-row"><label class="pick-label">量化位宽</label>
+             <div class="pick-chips" id="calcQ">${QUANT.map((q, i) => `<button class="chip-mini${i === 4 ? ' on' : ''}" data-bpw="${q.bpw}">${q.label}</button>`).join('')}</div>
+           </div>
+           <div class="pick-row"><label class="pick-label">上下文长度</label>
+             <div class="pick-chips" id="calcCtx">${CTX.map((v, i) => `<button class="chip-mini${v === 8192 ? ' on' : ''}" data-ctx="${v}">${v >= 1024 ? v / 1024 + 'K' : v}</button>`).join('')}</div>
+           </div>
+           <div class="pick-row"><label class="pick-label">KV 架构</label>
+             <div class="pick-chips" id="calcKv">${KVP.map((k, i) => `<button class="chip-mini${k.k === 'gqa' ? ' on' : ''}" data-mb="${k.mb}">${k.label}</button>`).join('')}</div>
+           </div>
+           <div class="pick-tip">估算公式：权重 ≈ 参数量 × 位宽÷8；KV ≈ 每 token 0.25 MB（GQA 经验值）× 上下文；另留 ~1.5 GB 运行开销。多卡部署时显存不可简单相加（有通信开销）。</div>
+         </div>
+         <div class="calc-out" id="calcOut"></div>
+       </div>`;
+    const st = { bpw: 4.8, ctx: 8192, kvmb: 0.25 };
+    const out = document.getElementById('calcOut');
+    function render() {
+      const p = parseFloat(document.getElementById('calcP').value) || 0;
+      const wGB = p * st.bpw / 8;
+      const kvGB = st.kvmb ? st.ctx * st.kvmb / 1024 : 0;
+      const total = wGB + kvGB + (p > 0 ? 1.5 : 0);
+      const fitAll = cards.filter(c => c.vram >= total * 1.02).sort((a, b) => a.vram - b.vram || b.score - a.score);
+      const fit = fitAll.slice(0, 6);
+      const single = fitAll.length;
+      const two = cards.filter(c => c.vram * 2 >= total * 1.12 && c.vram < total * 1.02).slice(0, 3);
+      out.innerHTML =
+        `<div class="calc-total"><span class="calc-num">${total.toFixed(1)}</span> GB <span class="calc-cap">建议显存（权重 ${wGB.toFixed(1)} + KV ${kvGB.toFixed(1)} + 开销 1.5）</span></div>
+         ${p <= 0 ? '<p class="status">请输入参数量</p>' : `
+         <div class="calc-sec"><h4>单卡放得下（${single} 款）</h4>
+           ${fit.length ? fit.map(c => `<a class="calc-card" href="#/ai/${enc(c.name)}"><b>${c.name}</b><span>${c.vram} GB · ${fmt(c.score)} 分</span></a>`).join('') : '<p class="calc-none">单卡没有 —— 看双卡方案或换更低位宽量化</p>'}
+         </div>
+         ${two.length ? `<div class="calc-sec"><h4>双卡可行</h4>${two.map(c => `<a class="calc-card calc-card--2" href="#/ai/${enc(c.name)}"><b>${c.name} × 2</b><span>${c.vram} GB × 2 · ${fmt(c.score)} 分</span></a>`).join('')}</div>` : ''}`}
+         <p class="calc-note">推荐按「显存最小够用」排序（买对不买贵）；同容量下吞吐分越高 token 速度越快，选卡再看「显存带宽」列。</p>`;
+    }
+    document.getElementById('calcP').oninput = render;
+    const bind = (id, key, attr) => {
+      document.getElementById(id).addEventListener('click', e => {
+        const b = e.target.closest('.chip-mini');
+        if (!b) return;
+        document.querySelectorAll(`#${id} .chip-mini`).forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        st[key] = parseFloat(b.dataset[attr]);
+        render();
+      });
+    };
+    bind('calcQ', 'bpw', 'bpw');
+    bind('calcCtx', 'ctx', 'ctx');
+    bind('calcKv', 'kvmb', 'mb');
+    document.getElementById('calcPresets').addEventListener('click', e => {
+      const b = e.target.closest('.chip-mini');
+      if (!b) return;
+      document.getElementById('calcP').value = b.dataset.p;
+      document.querySelectorAll('#calcKv .chip-mini').forEach(x => x.classList.remove('on'));
+      const kvBtn = document.querySelector(`#calcKv .chip-mini[data-mb="${KVP.find(k => k.k === b.dataset.kv)?.mb}"]`);
+      if (kvBtn) { kvBtn.classList.add('on'); st.kvmb = parseFloat(kvBtn.dataset.mb); }
+      render();
+    });
+    render();
+  }
+
+  // ---- 关于 / 免责 ----
+  function viewAbout() {
+    const rows = CATS.map(c => {
+      const l = LADDERS[c];
+      const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '公开资料整理 · 编辑加权评分', ram: '厂商标称（频率 × 通道）', disk: 'SSD=标称顺序读 / 机械盘=PassMark 实测', ai: '厂商标称 FP16 算力', llm: '竞技场 Elo 快照 · 嵌入=MTEB' }[c];
+      return `<tr><td><i class="cat-dot" style="background:${l.accent}"></i>${l.name}</td><td>${l.items.length} 条</td><td>${src}</td></tr>`;
+    }).join('');
+    app.innerHTML =
+      `<div class="h2">关于 CPUzz</div>
+       <p class="h2-sub">数据驱动的硬件选购与验机参考 —— 天梯榜、对比、验机清单、部署计算器，全部纯静态、无追踪、免费开放。</p>
+       <div class="about-grid">
+         <div class="score-section"><h3>数据口径</h3>
+           <table class="about-table"><tr><th>榜单</th><th>条目</th><th>来源 / 口径</th></tr>${rows}</table>
+           <p class="about-note">分值同步日期见各榜单页顶部（CPU / 显卡为 PassMark 实时快照）；二手参考价更新日期见性价比排序的状态栏。</p>
+         </div>
+         <div class="score-section"><h3>免责声明</h3>
+           <p class="about-p">本站数据为<b>相对比较参考</b>：分值来自公开基准的整理与换算，不构成官方跑分；二手参考价为市场行情整理，<b>不构成交易依据</b>；验机清单为经验性核验建议，不能替代专业检测。购买决策请以实物实测与官方数据为准。</p>
+           <p class="about-p">各榜内部分值口径一致、可横向比较；<b>跨榜、跨类型（如 SSD vs 机械盘、文本 vs 视频模型）量纲不同，不可直接比较</b>，请使用页面提供的筛选维度。</p>
+         </div>
+         <div class="score-section"><h3>路线图</h3>
+           <p class="about-p">已排期：核显 / 笔记本硬件分榜数据评估、性价比参考价扩容（内存 / 主板）、跨榜对比。</p>
+           <p class="about-p">技术栈：纯静态站（原生 JS，无框架无构建），数据全部在一个 <b>data.js</b> 里，欢迎对照 README 自查数据口径。</p>
+         </div>
+       </div>`;
+  }
+
+  // ---- 404 ----
+  function view404(path) {
+    app.innerHTML =
+      `<div class="nf404">
+         <div class="nf-code">404</div>
+         <p class="nf-msg">页面不存在或链接已过期${path ? `<br><code>${enc(path)}</code>` : ''}</p>
+         <div class="nf-links">${CATS.map(c => `<a class="chip" href="#/${c}">${LADDERS[c].short}</a>`).join('')}
+           <a class="chip" href="#/tools">性能工具</a><a class="chip" href="#/checks">验机指南</a><a class="chip" href="#/calc">计算器</a></div>
+         <p class="nf-home"><a href="#/">← 回首页</a></p>
+       </div>`;
+  }
+
   // ---- 路由 ----
   function route() {
     const h = location.hash || '#/';
@@ -1109,8 +1269,9 @@
     // 旧深链兼容：#/ssd、#/hdd、#/compare/ssd 等统一归到合并后的 disk 榜
     parts.forEach((p, i) => { if (CAT_ALIAS[p]) parts[i] = CAT_ALIAS[p]; });
     let current = catOf(rawPath);
-    buildNav(parts[0] === 'tools' ? 'tools'
-      : parts.length === 0 ? '/' : current || '/');
+    const navKey = ['tools', 'checks', 'calc', 'about'].includes(parts[0]) ? parts[0]
+      : parts.length === 0 ? '/' : current || '/';
+    buildNav(navKey);
     if (parts[0] === 'card') {
       // 旧版独立生图页已并入各分类页 —— 保留重定向，老链接不至于失效
       const cat = LADDERS[q.cat] ? q.cat : 'cpu';
@@ -1131,6 +1292,10 @@
     }
     else if (parts[0] === 'compare' && LADDERS[parts[1]]) { current = parts[1]; viewCompare(parts[1]); }
     else if (parts[0] === 'tools') viewTools();
+    else if (parts[0] === 'checks') { current = 'checks'; viewChecks(); }
+    else if (parts[0] === 'calc') { current = 'calc'; viewCalc(); }
+    else if (parts[0] === 'about') { current = 'about'; viewAbout(); }
+    else if (parts.length > 0) view404(parts.join('/'));
     else viewHub();
     updateTray(current);
     window.scrollTo(0, 0);
