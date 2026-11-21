@@ -357,7 +357,12 @@ td.win { font-weight: 700; background: color-mix(in srgb, var(--wc, var(--accent
   padding: 3px 12px; border-radius: 8px; margin-bottom: 12px;
 }
 .hub-body { flex: 1; }
-.hub-card-name { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-card-name { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 9px; }
+/* 分类图标块：着色跟 hub-card 注入的 --accent（各榜主题色）联动 */
+.hub-ico { width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.hub-ico svg { width: 17px; height: 17px; display: block; }
+.hub-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-card-count { margin-left: auto; }
 .hub-card-count { font-size: 11.5px; color: var(--text-3); font-weight: 500; white-space: nowrap; }
 .hub-card-desc { font-size: 12.5px; color: var(--text-2); margin-top: 5px; line-height: 1.65; }
 .hub-card-years { font-size: 11.5px; color: var(--text-3); margin-top: 8px; font-variant-numeric: tabular-nums; }
