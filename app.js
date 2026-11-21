@@ -44,9 +44,7 @@
     };
     mk('#/', '首页', '/');
     CATS.forEach(c => mk('#/' + c, LADDERS[c].short, c));
-    mk('#/tools', '性能工具', 'tools');
-    mk('#/checks', '验机', 'checks');
-    mk('#/calc', '计算器', 'calc');
+    // 性能工具 / 验机 / 计算器不放顶栏（页脚有入口），顶栏只留 7 榜
   }
 
   // ---- 通用榜单 ----
@@ -362,12 +360,33 @@
     const checks = (window.CHECKS || {})[cat] || [];
     const alerts = (window.CHECK_SPECIAL || []).filter(s => s.cat === cat && s.re.test(item.name));
     const summaryBits = item.m.filter(s => s[1] && !['定位', '平台', '接口'].includes(s[0])).slice(0, 2).map(s => s[1]);
+    // 段位内排名：同段位型号按分值排，看自己在该段位的位置
+    let tierRank = null, tierTotal = 0;
+    if (tier && ladder.tiers) {
+      const members = sorted.filter(x => tierOf(ladder, x) === tier);
+      tierTotal = members.length;
+      tierRank = members.findIndex(x => x.name === item.name) + 1;
+    }
+    // 二手参考价 + 性价比名次（硬盘榜在同「类型」内比，SSD 与机械盘量纲不同不可混排）
+    const priceMap = (window.PRICE || {})[cat] || {};
+    const price = priceMap[item.name];
+    const modalField = ladder.modalField || '模态';
+    let myModal = null, valueRank = null, valueTotal = 0;
+    if (price != null) {
+      myModal = ((item.m.find(x => x[0] === modalField) || [])[1]) || null;
+      const peer = myModal ? sorted.filter(x => ((x.m.find(s => s[0] === modalField) || [])[1]) === myModal) : sorted;
+      const priced = peer.filter(x => priceMap[x.name] != null);
+      valueTotal = priced.length;
+      valueRank = priced.slice().sort((a, b) => (b.score / priceMap[b.name]) - (a.score / priceMap[a.name]))
+        .findIndex(x => x.name === item.name) + 1;
+    }
     app.innerHTML =
       `<a class="back-link" href="#/${cat}">← 返回${ladder.short}天梯</a>
        <div class="detail-title"></div>
        <p class="h2-sub">本榜第 ${rank} / ${total} 名 · ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit} · ${item.year} 年${tier ? ' · ' + tier + '段位' : ''}</p>
        <div class="detail-actions"><button class="rank-cmp-btn" id="detailCmp"></button><a class="rank-cmp-btn detail-cmp-link" href="#/compare/${cat}">去对比页</a><a class="rank-cmp-btn detail-cmp-link" href="#/${cat}?gen=1&gmark=${enc(item.name)}">在天梯图上标出此型号</a></div>
-       <p class="detail-summary">${summaryBits.join('，')}，${item.year} 年发布。综合 ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit}，在全榜 ${total} 款中排第 ${rank} 位（超过 ${pct}% 的型号）${single != null ? `；单核 ${fmt(single)}，单核排名第 ${singleRank} 位` : ''}。</p>
+       <p class="detail-summary">${summaryBits.join('，')}，${item.year} 年发布。综合 ${ladder.scoreLabel} ${fmt(item.score)}${ladder.unit}，在全榜 ${total} 款中排第 ${rank} 位（超过 ${pct}% 的型号）${tier && tierRank ? `；${tier}段位内第 ${tierRank} / ${tierTotal} 名` : ''}${single != null ? `；单核 ${fmt(single)}，单核排名第 ${singleRank} 位` : ''}。</p>
+       <div class="spec-chips">${item.m.filter(s => s[1]).slice(0, 4).map(s => `<span class="spec-chip"><em>${s[0]}</em>${s[1]}</span>`).join('')}</div>
        <div class="score-section">
          <h3>性能相对榜首</h3>
          <div class="score-bar-row">
@@ -384,6 +403,21 @@
            <div class="bar-bg"><div class="bar-fill" style="width:100%;background:#d4d4d2"></div></div>
          </div>
        </div>
+       ${price != null ? `
+       <div class="score-section">
+         <h3>二手参考价</h3>
+         <div class="price-box" style="--fl:${color}">
+           <div class="price-main">
+             <span class="price-num">¥${fmt(price)}</span>
+             <span class="price-meta">${window.PRICE_STAMP || '近期'}行情整理 · 不构成交易依据</span>
+           </div>
+           <div class="price-stats">
+             <span>性价比 <b>${fmt(Math.round(item.score / price * 100))}</b> ${ladder.scoreLabel}/百元</span>
+             <span>${myModal ? modalField + ' ' + myModal : '全榜'}有参考价 ${valueTotal} 款中性价比第 <b>${valueRank}</b> 位</span>
+           </div>
+         </div>
+         <p class="status">参考价为二手市场行情整理，成色 / 在保状态差异大，交易前请以实机验货为准</p>
+       </div>` : ''}
        <div class="score-section">
          <h3>完整规格</h3>
          <table class="detail-table">
@@ -1036,7 +1070,6 @@
       }).join('')}
        </div>
        <div class="hub-strip">
-         <a class="chip" href="#/tools" style="text-decoration:none">性能工具库 — 覆盖全站 7 类硬件，共 ${TOOLS.length} 款官方渠道直达，顶部可分类跳转</a>
          <span class="hub-total">全站收录 <b>${total}</b> 项硬件数据${(window.LIVE_STAMP && window.LIVE_STAMP) ? ` · 分值同步于 ${window.LIVE_STAMP}` : ''}</span>
        </div>`;
 
