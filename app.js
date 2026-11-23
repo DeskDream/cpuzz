@@ -879,7 +879,7 @@
     }
 
     panel.querySelector('#ladderClose').onclick = () => toggleLadderPanel(cat, false);
-    // 点击预览图全屏放大查看，点击任意处关闭
+    // 点击预览图全屏放大查看：滚轮缩放（以鼠标位置为中心）、拖动平移、双击复位、Esc/点击空白关闭
     const previewWrap = panel.querySelector('.preview-wrap');
     if (previewWrap) {
       previewWrap.classList.add('preview-zoomable');
@@ -890,10 +890,53 @@
         const lb = document.createElement('div');
         lb.className = 'img-lightbox';
         lb.setAttribute('role', 'dialog');
-        lb.setAttribute('aria-label', '天梯图放大查看，点击任意处关闭');
-        lb.innerHTML = `<img alt="天梯图大图" src="${cvEl.toDataURL('image/png')}">`;
-        lb.onclick = () => lb.remove();
+        lb.setAttribute('aria-label', '天梯图放大查看：滚轮缩放，拖动平移，双击复位，Esc 关闭');
+        const img = document.createElement('img');
+        img.alt = '天梯图大图';
+        img.draggable = false;
+        img.src = cvEl.toDataURL('image/png');
+        lb.appendChild(img);
+        const hint = document.createElement('div');
+        hint.className = 'lb-hint';
+        hint.textContent = '滚轮缩放 · 拖动平移 · 双击复位 · Esc 或点击空白处关闭';
+        lb.appendChild(hint);
+        let scale = 1, ox = 0, oy = 0, dragging = false, moved = false, sx = 0, sy = 0, sox = 0, soy = 0;
+        const apply = () => {
+          img.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`;
+          img.style.cursor = dragging ? 'grabbing' : scale > 1 ? 'grab' : 'default';
+          lb.style.cursor = scale > 1 ? 'default' : 'zoom-out';
+        };
+        const close = () => { window.removeEventListener('keydown', onKey); lb.remove(); };
+        const onKey = e => { if (e.key === 'Escape') close(); };
+        window.addEventListener('keydown', onKey);
+        lb.addEventListener('wheel', e => {
+          e.preventDefault();
+          const ns = Math.min(8, Math.max(1, scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+          if (ns === scale) return;
+          // transform-origin 0 0：rect.left = 布局位置 + ox，反推布局点后让鼠标指的点保持不动
+          const bx = img.getBoundingClientRect().left - ox;
+          const by = img.getBoundingClientRect().top - oy;
+          ox = e.clientX - bx - ((e.clientX - bx - ox) * ns) / scale;
+          oy = e.clientY - by - ((e.clientY - by - oy) * ns) / scale;
+          scale = ns;
+          if (scale === 1) { ox = 0; oy = 0; }
+          apply();
+        }, { passive: false });
+        lb.addEventListener('pointerdown', e => {
+          dragging = true; moved = false; sx = e.clientX; sy = e.clientY; sox = ox; soy = oy;
+          lb.setPointerCapture(e.pointerId); apply();
+        });
+        lb.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) moved = true;
+          if (scale === 1) return;
+          ox = sox + (e.clientX - sx); oy = soy + (e.clientY - sy); apply();
+        });
+        lb.addEventListener('pointerup', () => { dragging = false; apply(); });
+        lb.addEventListener('dblclick', () => { scale = 1; ox = 0; oy = 0; apply(); });
+        lb.onclick = e => { if (!moved && scale === 1) close(); };
         document.body.appendChild(lb);
+        apply();
       };
     }
     document.getElementById('ladderDl').onclick = () => {
@@ -1045,7 +1088,7 @@
     app.innerHTML =
       `<section class="hero">
          <h1>选硬件，先看数据。</h1>
-         <p class="hero-desc">${CATS.length}大硬件天梯榜 · 型号验机清单 · 一键生成分享图。数据驱动的选购与验机参考 —— 型号页里还有该型号的逐项核验判据，买二手先照着过一遍。</p>
+         <p class="hero-desc">硬件天梯榜 · 型号验机清单 · 一键生成分享图。数据驱动的选购与验机参考 —— 型号页里还有该型号的逐项核验判据，买二手先照着过一遍。</p>
        </section>
        <div class="act-grid">${acts.map(a => `
          <a class="act-card" href="${a.href}" style="--ac:${a.c}">
@@ -1060,7 +1103,7 @@
            <div id="qsRes" class="qs-res"></div>
          </div>
        </section>
-       <div class="h2 hub-h2">${CATS.length}大天梯榜</div>
+       <div class="h2 hub-h2">天梯榜</div>
        <div class="hub-grid">${CATS.map(c => {
         const l = LADDERS[c];
         const top = [...l.items].sort((a, b) => b.score - a.score)[0];
@@ -1333,7 +1376,7 @@
       `<div class="h2">关于 CPUzz</div>
        <p class="h2-sub">数据驱动的硬件选购与验机参考 —— 天梯榜、对比、验机清单、部署计算器，全部纯静态、无追踪、免费开放。</p>
        <div class="about-stats">
-         <span class="about-stat"><b>${CATS.length}</b>大天梯榜</span>
+         <span class="about-stat"><b>${CATS.length}</b> 大榜单</span>
          <span class="about-stat"><b>${totalItems}</b>条硬件数据</span>
          <span class="about-stat"><b>${TOOLS.length}</b>款性能工具</span>
          <span class="about-stat"><b>${checksTotal}</b>条验机判据</span>
