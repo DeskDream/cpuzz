@@ -3,8 +3,8 @@
 (function () {
   const LADDERS = window.LADDERS || {};
   const TOOLS = window.TOOLS || [];
-  // 导航/首页顺序：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 算力
-  const CATS = ['llm', 'cpu', 'mb', 'gpu', 'igpu', 'ram', 'disk', 'ai'].filter(k => LADDERS[k]);
+  // 导航/首页顺序：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 散热 → 电源 → 机箱 → 键盘 → 鼠标 → 算力
+  const CATS = ['llm', 'cpu', 'mb', 'gpu', 'igpu', 'ram', 'disk', 'cooler', 'psu', 'case', 'kb', 'mouse', 'ai'].filter(k => LADDERS[k]);
   // 旧深链兼容：合并前的 SSD / HDD 独立榜
   const CAT_ALIAS = { ssd: 'disk', hdd: 'disk' };
   const app = document.getElementById('app');
@@ -1064,6 +1064,11 @@
     compare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 8h5M4 8l3 8M20 8h-5M20 8l-3 8"/></svg>',
     tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.6 8.6a2.1 2.1 0 0 1-3-3z"/><path d="M6 6l3 3"/></svg>',
     build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="7" height="5" rx="1"/><rect x="14" y="7" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="3" rx="1"/><path d="M6.5 4v3M17.5 4v3"/></svg>',
+    cooler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V4.6M14.3 13.2l4.2 2.5M9.7 13.2l-4.2 2.5"/></svg>',
+    psu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="14" rx="2"/><path d="M12.5 7l-3 4.5h5L11.5 16"/><path d="M8 18v3M16 18v3"/></svg>',
+    case: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="1.5"/><circle cx="10" cy="8" r="1.8"/><circle cx="14.5" cy="8" r="1.8"/><path d="M9.5 13.5h5M9.5 16.5h5"/></svg>',
+    kb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="1.5"/><path d="M6.5 10.5h.01M10 10.5h.01M13.5 10.5h.01M17 10.5h.01M6.5 13.5h.01M10 13.5h.01M13.5 13.5h.01M17 13.5h.01M8 16h8"/></svg>',
+    mouse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="4"/><path d="M12 3v6M8.6 9h6.8"/></svg>',
   };
 
   // 七榜分类图标：跟 hub-card 的 --accent 主题色联动着色
@@ -1865,7 +1870,7 @@
   function viewAbout() {
     const rows = CATS.map(c => {
       const l = LADDERS[c];
-      const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '规格数据 · 回归公式自动评分（calc-mb.mjs，权重公开）', ram: '公式计算：频率 × 通道 × 8B（calc-ram.mjs）', disk: 'PassMark 实时同步（fetch-disk.mjs）', ai: '厂商标称 FP16 算力', llm: 'LMArena 官方数据集自动同步（fetch-llm.mjs）' }[c];
+      const src = { cpu: 'PassMark 实时同步（fetch-live.mjs）', gpu: 'PassMark 实时同步（fetch-live.mjs）', mb: '规格数据 · 回归公式自动评分（calc-mb.mjs，权重公开）', ram: '公式计算：频率 × 通道 × 8B（calc-ram.mjs）', disk: 'PassMark 实时同步（fetch-disk.mjs）', ai: '厂商标称 FP16 算力', llm: 'LMArena 官方数据集自动同步（fetch-llm.mjs）', cooler: '厂商标称解热值 · 参考价人工整理', psu: '认证/用料/质保换算规格分（站内口径）', case: '价格天梯 · 兼容规格人工整理', kb: '价格天梯 · 规格人工整理', mouse: '价格天梯 · 规格人工整理' }[c];
       return `<tr><td><i class="cat-dot" style="background:${l.accent}"></i>${l.name}</td><td>${l.items.length} 条</td><td>${src}</td></tr>`;
     }).join('');
     const totalItems = CATS.reduce((s, c) => s + LADDERS[c].items.length, 0);
