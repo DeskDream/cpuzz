@@ -1481,6 +1481,7 @@
     }
     function autoPick() {
       st.picks = computePlan(st.use, st.budget);
+      st.manual = false; // 自动单可被预算/用途芯片直接重算覆盖
       save();
     }
     // 老档位补三大件：只填缺失项，不动用户已手选部件
@@ -1620,6 +1621,7 @@
         sel.onchange = () => {
           const cat = sel.dataset.cat;
           if (sel.value) st.picks[cat] = sel.value; else delete st.picks[cat];
+          st.manual = true; // 手动换过件后，预算/用途芯片只更新高亮，不覆盖手选
           save(); render();
         };
       });
@@ -1677,6 +1679,7 @@
             const k = b.dataset.k;
             st.use = k;
             st.picks = computePlan(k, st.budget) || st.picks;
+            st.manual = false;
             save(); render();
             document.querySelectorAll('#buildUse .chip-mini').forEach(x => x.classList.toggle('on', x.dataset.k === st.use));
           };
@@ -1828,11 +1831,17 @@
     };
     document.getElementById('buildPre').addEventListener('click', e => {
       const b = e.target.closest('.chip-mini'); if (!b) return;
-      st.budget = +b.dataset.v; document.getElementById('buildB').value = st.budget; save(); render();
+      st.budget = +b.dataset.v; document.getElementById('buildB').value = st.budget; save();
+      if (!st.manual) autoPick(); // 未手动改件时跟随预算自动重算
+      document.querySelectorAll('#buildPre .chip-mini').forEach(x => x.classList.toggle('on', +x.dataset.v === st.budget));
+      render();
     });
     document.getElementById('buildUse').addEventListener('click', e => {
       const b = e.target.closest('.chip-mini'); if (!b) return;
-      st.use = b.dataset.k; save(); render();
+      st.use = b.dataset.k; save();
+      if (!st.manual) autoPick(); // 未手动改件时跟随用途自动重算
+      document.querySelectorAll('#buildUse .chip-mini').forEach(x => x.classList.toggle('on', x.dataset.k === st.use));
+      render();
     });
     document.getElementById('buildGo').onclick = () => {
       autoPick(); document.querySelectorAll('#buildUse .chip-mini').forEach(x => x.classList.toggle('on', x.dataset.k === st.use));
