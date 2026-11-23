@@ -18,6 +18,7 @@ const root = join(here, '../..');
 const STEPS = [
   ['CPU/显卡 ← PassMark', join(root, 'fetch-live.mjs'), true],
   ['硬盘 ← PassMark', join(here, 'fetch-disk.mjs'), true],
+  ['核显 ← PassMark', join(here, 'fetch-igpu.mjs'), true],
   ['AI 模型 ← LMArena', join(here, 'fetch-llm.mjs'), true],
   ['内存 ← 带宽公式', join(here, 'calc-ram.mjs'), false],
   ['主板 ← 回归公式', join(here, 'calc-mb.mjs'), false],

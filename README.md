@@ -36,6 +36,7 @@ python -m http.server 8090
 |------|---------|------|
 | CPU | PassMark 多核风格分值（2011–2026） | fetch-live.mjs 自动同步 |
 | 显卡 | PassMark G3D 分值（2012–2025） | fetch-live.mjs 自动同步 |
+| 核显 | PassMark G3D 分值（CPU/SoC 集成显卡，Intel UHD/Iris + AMD Radeon M/S 系与 Vega APU）。核显无独立流通市场，**不做性价比配价** | fetch-igpu.mjs 自动同步（gpu_list.php 按命名模式过滤） |
 | 主板 | 五维线性回归公式自动评分（供电/内存/PCIe/M.2/网络，权重由原编辑评分拟合，R²=0.935） | calc-mb.mjs 公式计算 |
 | 内存 | 理论带宽 = 频率(MT/s) × 通道数 × 8B ÷ 1000 | calc-ram.mjs 公式计算 |
 | 硬盘 | 全部为 PassMark Disk Rating 综合分（SSD 与机械盘量纲差异大，**跨类不可比**） | fetch-disk.mjs 自动同步 |

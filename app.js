@@ -4,7 +4,7 @@
   const LADDERS = window.LADDERS || {};
   const TOOLS = window.TOOLS || [];
   // 导航/首页顺序：AI 模型 → CPU → 主板 → 显卡 → 内存 → 硬盘 → 算力
-  const CATS = ['llm', 'cpu', 'mb', 'gpu', 'ram', 'disk', 'ai'].filter(k => LADDERS[k]);
+  const CATS = ['llm', 'cpu', 'mb', 'gpu', 'igpu', 'ram', 'disk', 'ai'].filter(k => LADDERS[k]);
   // 旧深链兼容：合并前的 SSD / HDD 独立榜
   const CAT_ALIAS = { ssd: 'disk', hdd: 'disk' };
   const app = document.getElementById('app');
@@ -1071,6 +1071,7 @@
     cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
     mb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M11 9h4a2 2 0 0 0 2-2V3"/><circle cx="9" cy="9" r="2"/><path d="M7 21v-4a2 2 0 0 1 2-2h4"/><circle cx="15" cy="15" r="2"/></svg>',
     gpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="17" height="10" rx="2"/><circle cx="8.5" cy="11" r="2.5"/><path d="M14 9h3.5M14 11h3.5M14 13h3.5"/><path d="M6 16v2"/></svg>',
+    igpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/><path d="M19.5 9h3M19.5 15h3M1.5 9h3M1.5 15h3"/></svg>',
     ram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="9" rx="1.5"/><path d="M6 15v3M10 15v3M14 15v3M18 15v3"/><path d="M6.5 9.5h3M11 9.5h2.5M15.5 9.5h2"/></svg>',
     disk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></svg>',
     ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
