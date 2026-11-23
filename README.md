@@ -43,7 +43,8 @@ python -m http.server 8090
 | AI 模型 | 竞技场 Elo（官方数据集每日更新）；嵌入为 MTEB 0–100。**跨模态不可比，用「模态」筛选** | fetch-llm.mjs 自动同步（LMArena HF 数据集） |
 
 - 跨量纲榜单（disk / llm）靠通用「模态/类型」筛选机制（条目 `m` 里 `[modalField, 值]` 字段 + 榜配置 `modalField/modalLabel`）。
-- 性价比排序依赖 `window.PRICE = { cpu, gpu, disk }`（人工整理的二手参考价，¥）+ `PRICE_STAMP` 日期；≥8 条参考价的榜自动出现"按性价比（分/百元）"选项。
+- 性价比排序依赖 `window.PRICE = { cpu, gpu, disk, ram, mb }`（人工整理的参考价，¥）+ `PRICE_STAMP` 日期；≥8 条参考价的榜自动出现"按性价比（分/百元）"选项。
+- 内存参考价口径 = 消费级双通道套条（DDR5/DDR4 按 2×16GB、DDR3 按 2×8GB）；服务器 ECC RDIMM / SO-DIMM / 板载 LPDDR 不配价。主板在售款按渠道到手价、停产款按二手行情。注意 2026 内存处暴涨周期（AI 挤压产能），价格有效期短，更新时务必重查行情。
 
 ## 常规维护
 
@@ -58,7 +59,7 @@ python -m http.server 8090
 2. **改/加数据**：直接编辑 data.js 对应榜单 `items`，跑 `node validate.mjs`，`git commit`
 3. **加新榜单**：data.js 加 `LADDERS.xxx`（含 name/short/accent/scoreLabel/cols/tiers/items）→ app.js 的 CATS 数组加 key → 跨量纲的话配 modalField
 4. **加工具**：data.js 的 TOOLS 数组加条目（cat 对应 6 类），新工具可在 app.js TOOL_ICON 登记 slug，跑 `node fetch-icons.mjs` 抓图标
-5. **二手参考价**：`window.PRICE` 目前人工维护（免费渠道无二手价 API，已核实闲鱼/京东均无公开接口），字段口径见数据口径表
+5. **参考价**：`window.PRICE` 目前人工维护（免费渠道无二手价 API，已核实闲鱼/京东均无公开接口），覆盖 cpu/gpu/disk/ram/mb 五榜；字段口径见数据口径表
 6. **主板/内存新品收录**（公式化榜单，无需人工打分）：
    - **内存**：data.js 的 ram `items` 加条目，命名带频率（如 `DDR5-9600`）+ `m` 里含「通道数」字段即可，然后 `node scripts/sync/calc-ram.mjs --write` 自动算分写回（理论带宽 = 频率×通道×8B÷1000，免维护）
    - **主板**：data.js 的 mb `items` 加条目，`m` 里填 5 个规格字段——内存支持(MT/s)、PCIe 标准(代数)、M.2 接口(数量)、网络(5=WiFi5代际值/2.5=2.5G/7=WiFi7，缺省按 0.35 计)、供电规模(相数，需人工查主板拆解资料)——然后 `node scripts/sync/calc-mb.mjs --write` 自动算分写回

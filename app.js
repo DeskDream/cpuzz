@@ -265,7 +265,7 @@
     const max = Math.max(...list.map(x => x.score), 1);
     document.getElementById('status').textContent = list.length
       ? (state.sort === 'value'
-        ? `共 ${list.length} 项有参考价 · 按性价比（${ladder.scoreLabel}/百元）排序 · ${window.PRICE_STAMP || ''} 行情 · 无参考价型号已隐藏${cat === 'disk' ? ' · 机械盘价值对比请先用「类型」筛选' : ''}`
+        ? `共 ${list.length} 项有参考价 · 按性价比（${ladder.scoreLabel}/百元）排序 · ${window.PRICE_STAMP || ''} 行情 · 无参考价型号已隐藏${cat === 'disk' ? ' · 机械盘价值对比请先用「类型」筛选' : cat === 'ram' ? ' · 内存按 2×16GB 套条口径（DDR3 为 2×8GB），服务器/笔记本内存无参考价' : ''}`
         : `共 ${list.length} 项 · 点击任意行查看完整规格`)
       : '没有匹配的型号';
     const singles = (window.SINGLE || {})[cat] || {};
@@ -411,7 +411,7 @@
          <div class="price-box" style="--fl:${color}">
            <div class="price-main">
              <span class="price-num">¥${fmt(price)}</span>
-             <span class="price-meta">${window.PRICE_STAMP || '近期'}行情整理 · 不构成交易依据</span>
+             <span class="price-meta">${window.PRICE_STAMP || '近期'}行情整理 · 不构成交易依据${cat === 'ram' ? ' · 2×16GB 套条口径（DDR3 为 2×8GB）' : ''}</span>
            </div>
            <div class="price-stats">
              <span>性价比 <b>${fmt(Math.round(item.score / price * 100))}</b> ${ladder.scoreLabel}/百元</span>
@@ -1353,7 +1353,7 @@
          </div>
          <div class="score-section"><h3>路线图</h3>
            <div class="about-card">
-             <p class="about-p" style="margin-top:0">已排期：核显 / 笔记本硬件分榜数据评估、性价比参考价扩容（内存 / 主板）、跨榜对比。</p>
+             <p class="about-p" style="margin-top:0">已排期：核显 / 笔记本硬件分榜数据评估、跨榜对比（装机配置单）。</p>
              <p class="about-p">技术栈：纯静态站（原生 JS，无框架无构建），数据全部在一个 <b>data.js</b> 里，欢迎对照 README 自查数据口径。</p>
            </div>
          </div>
