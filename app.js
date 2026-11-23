@@ -1473,6 +1473,13 @@
         const freq = freqOf(ram.name), cap = specN(mb, '内存支持');
         if (freq && cap && freq > cap) warn(`内存 ${freq} MT/s 超主板标称上限 ${cap}`, '需 BIOS 更新开 XMP/EXPO，实际频率可能回落');
         else if (freq && cap) ok(`内存频率 ${freq} ≤ 主板上限 ${cap}`, '频率余量正常');
+        // 内存槽数（「内存支持」字段形如 "4 × DDR5-6400"，首数字为槽数）；套条口径固定 2 条
+        const slots = (String(spec(mb, '内存支持') || '').match(/(\d+)\s*[×x]/) || [])[1];
+        if (slots) {
+          const n = +slots;
+          if (n >= 2) ok(`内存插槽 × ${n}`, '双条套条可组双通道' + (n > 2 ? `，还剩 ${n - 2} 槽可扩展` : '，插满无扩展空间'));
+          else warn('主板仅 1 条内存槽', '套条无法安装，双通道性能损失一半');
+        }
         const fits = ramFitsCpu(ram, sockC);
         if (!fits && !/EPYC|Xeon|FP8|移动|轻薄本|SP5|LGA4677|LGA3647|LGA4189/.test(spec(ram, '平台')))
           warn('内存平台未标明支持该插槽', '建议核对主板厂商 QVL 内存兼容列表');
@@ -1495,9 +1502,17 @@
         else if (pg - pc > 0.4) warn('显卡明显强于 CPU', '高刷游戏 CPU 可能拖帧；生产力向则无碍');
         else ok('CPU / 显卡段位均衡', '相对排名接近，无明显瓶颈');
       }
+      if (cpu && mb && sockC && sockM && sockC === sockM && cpu.year && mb.year && cpu.year - mb.year >= 3)
+        warn(`主板（${mb.year} 年）早于 CPU（${cpu.year} 年）`, '老主板带新 CPU 首次点亮可能需刷新 BIOS；支持 BIOS Flashback 的板可无 CPU 刷写');
       // NVMe 盘才需要 M.2；SATA 盘走 SATA 口无需检查（字段名是「M.2 接口」，值是数量，别拿值匹配字面量）
-      if (disk && /SSD/i.test(spec(disk, '类型') || '') && /PCIe/i.test(spec(disk, '接口') || '') && mb && !specN(mb, 'M.2 接口'))
-        warn('主板未标出 M.2 接口数量', 'NVMe SSD 可能需要转接卡');
+      if (disk && /SSD/i.test(spec(disk, '类型') || '')) {
+        const m2n = mb ? specN(mb, 'M.2 接口') : null;
+        if (/PCIe/i.test(spec(disk, '接口') || '')) {
+          if (m2n >= 1) ok(`主板 M.2 接口 × ${m2n}`, 'NVMe SSD 直插' + (m2n > 1 ? '，还有余量加盘' : ''));
+          else if (m2n === 0) bad('主板无 M.2 接口', 'NVMe SSD 需 PCIe 转接卡，建议换带 M.2 的主板');
+          else if (mb) warn('主板未标出 M.2 接口数量', 'NVMe SSD 可能需要转接卡，建议核对规格页');
+        } else if (mb) ok('SATA 盘走 SATA 接口', '不受 M.2 数量限制');
+      }
       const rows = [['cpu', cpu], ['gpu', gpu], ['mb', mb], ['ram', ram], ['disk', disk]];
       const total = rows.reduce((s, [c, it]) => s + (it ? it.price : 0), 0);
       return { cpu, mb, ram, gpu, disk, checks, watt, total, rows };
