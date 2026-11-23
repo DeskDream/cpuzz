@@ -1,6 +1,6 @@
 # CPUzz · 硬件天梯榜
 
-纯静态站点（无构建、无后端）：硬件天梯榜 + 验机清单 + 性能工具库 + 天梯图生成器 + 显存部署计算器。
+纯静态站点（无构建、无后端）：硬件天梯榜 + 验机清单 + 性能工具库 + 天梯图生成器 + 显存部署计算器 + 模拟装机。
 
 ## 文件结构
 
@@ -45,6 +45,8 @@ python -m http.server 8090
 - 跨量纲榜单（disk / llm）靠通用「模态/类型」筛选机制（条目 `m` 里 `[modalField, 值]` 字段 + 榜配置 `modalField/modalLabel`）。
 - 性价比排序依赖 `window.PRICE = { cpu, gpu, disk, ram, mb }`（人工整理的参考价，¥）+ `PRICE_STAMP` 日期；≥8 条参考价的榜自动出现"按性价比（分/百元）"选项。
 - 内存参考价口径 = 消费级双通道套条（DDR5/DDR4 按 2×16GB、DDR3 按 2×8GB）；服务器 ECC RDIMM / SO-DIMM / 板载 LPDDR 不配价。主板在售款按渠道到手价、停产款按二手行情。注意 2026 内存处暴涨周期（AI 挤压产能），价格有效期短，更新时务必重查行情。
+- SSD 参考价口径 = **1TB 全新到手价**（2026-11 NAND 高位行情，覆盖 45 款在售/清库存主流型号）；机械盘 = 二手行情；数据中心盘（PM1763 / 9650 PRO）与停产老款不配价。
+- 模拟装机（`#/build`）：装机池 = 各榜有参考价的条目（数据中心/工作站卡与未配价型号自动排除），预算 × 用途比例自动生成 + 手动换件实时重校验；校验项 = CPU 插槽 / 内存代数与频率上限 / 内存平台 / PCIe 代差 / 电源瓦数（CPU+GPU TDP ×1.4）/ CPU-显卡段位瓶颈。价格与配置状态存 localStorage（`cpuzz_build_v1`）。
 
 ## 常规维护
 
@@ -60,7 +62,7 @@ python -m http.server 8090
 3. **加新榜单**：data.js 加 `LADDERS.xxx`（含 name/short/accent/scoreLabel/cols/tiers/items）→ app.js 的 CATS 数组加 key → 跨量纲的话配 modalField
 4. **加工具**：data.js 的 TOOLS 数组加条目（cat 对应 6 类），新工具可在 app.js TOOL_ICON 登记 slug，跑 `node fetch-icons.mjs` 抓图标
 5. **参考价**：`window.PRICE` 目前人工维护（免费渠道无二手价 API，已核实闲鱼/京东均无公开接口），覆盖 cpu/gpu/disk/ram/mb 五榜；字段口径见数据口径表
-6. **京东实时价**：`scripts/sync/fetch-jd.mjs`（骨架就绪，待配置京东联盟 AppKey/Secret 环境变量后可用）。京东价 = 全新国行口径，写入 `window.PRICE_JD`，与 `window.PRICE`（二手/到手价口径）并列展示，互不覆盖
+6. **京东实时价**：`scripts/sync/fetch-jd.mjs`——密钥已配置于 `scripts/sync/jd.env`（gitignore，不入库），脚本自动加载。**当前 403 无访问权限**：需在京东联盟后台申请接口权限（https://union.jd.com/openplatform/groupApply 选推广模式，或应用详情 → 接口权限申请 `jd.union.open.goods.query`），审批通过后 `node scripts/sync/fetch-jd.mjs --write` 即可。京东价 = 全新国行口径，写入 `window.PRICE_JD`，与 `window.PRICE`（二手/到手价口径）并列展示，互不覆盖
 7. **主板/内存新品收录**（公式化榜单，无需人工打分）：
    - **内存**：data.js 的 ram `items` 加条目，命名带频率（如 `DDR5-9600`）+ `m` 里含「通道数」字段即可，然后 `node scripts/sync/calc-ram.mjs --write` 自动算分写回（理论带宽 = 频率×通道×8B÷1000，免维护）
    - **主板**：data.js 的 mb `items` 加条目，`m` 里填 5 个规格字段——内存支持(MT/s)、PCIe 标准(代数)、M.2 接口(数量)、网络(5=WiFi5代际值/2.5=2.5G/7=WiFi7，缺省按 0.35 计)、供电规模(相数，需人工查主板拆解资料)——然后 `node scripts/sync/calc-mb.mjs --write` 自动算分写回

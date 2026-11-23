@@ -474,6 +474,49 @@ td.win { font-weight: 700; background: color-mix(in srgb, var(--wc, var(--accent
 .calc-card--2 { border-style: dashed; }
 .calc-none { color: var(--text-3); font-size: 12.5px; padding: 6px 0; }
 .calc-note { margin-top: 16px; font-size: 11.5px; color: var(--text-3); line-height: 1.7; border-top: 1px dashed var(--border); padding-top: 12px; }
+/* ---- 模拟装机 ---- */
+.build-go { width: 100%; padding: 10px 0; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--accent); border-color: var(--accent); color: #fff; border-radius: 9px; }
+.build-go:hover { filter: brightness(1.08); }
+.build-total-hint { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+.build-tbl { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+.build-tbl th { text-align: left; font-size: 12px; color: var(--text-2); font-weight: 600; padding: 8px 10px 8px 0; white-space: nowrap; width: 52px; border-bottom: 1px solid var(--border); }
+.build-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.build-select { max-width: 100%; width: 100%; padding: 6px 9px; font-size: 12.5px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); color: var(--text); }
+.build-select:focus { border-color: var(--accent); outline: none; }
+.build-price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.build-price i { font-style: normal; color: var(--text-3); font-weight: 400; }
+.build-score { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+.build-link { color: var(--accent); text-decoration: none; font-size: 12px; white-space: nowrap; }
+.build-link:hover { text-decoration: underline; }
+.build-psu td { color: var(--text-2); font-size: 12px; background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.build-psu th { border-bottom: none; }
+.build-tbl tr:last-child td { border-bottom: none; }
+.build-checks { margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.build-checks h4 { margin: 0 0 8px; font-size: 13px; color: var(--text-2); }
+.b-row { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; font-size: 12.5px; line-height: 1.55; }
+.b-mark { flex-shrink: 0; font-weight: 700; }
+.b-label { font-weight: 600; flex-shrink: 0; max-width: 46%; }
+.b-note { color: var(--text-3); font-size: 11.5px; }
+.b-ok .b-mark { color: #16a34a; } .b-ok .b-label { color: var(--text); }
+.b-warn .b-mark { color: #d97706; }
+.b-bad .b-mark { color: #dc2626; } .b-bad .b-label { color: #dc2626; }
+.build-over { display: block; margin-top: 6px; font-size: 11.5px; color: #b45309; }
+@media (prefers-color-scheme: dark) { .build-over { color: #fbbf24; } }
+.build-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+@media (prefers-color-scheme: dark) {
+  .b-ok .b-mark { color: #4ade80; }
+  .b-warn .b-mark { color: #fbbf24; }
+  .b-bad .b-mark, .b-bad .b-label { color: #f87171; }
+}
+@media (max-width: 640px) {
+  .build-score, .build-link { display: none; }
+  .b-label { max-width: 60%; }
+  .build-tbl { table-layout: fixed; }
+  .build-tbl th { width: 42px; padding-right: 6px; }
+  .build-select { font-size: 12px; padding: 5px 6px; }
+  .build-price { font-size: 12px; padding: 7px 4px; }
+  .build-tbl td { padding: 7px 4px; }
+}
 /* ---- 关于页 ---- */
 /* 统计条：四块大数字概览 */
 .about-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }

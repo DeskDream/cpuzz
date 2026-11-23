@@ -1363,6 +1363,241 @@
     render();
   }
 
+  // ---- 模拟装机（配置单 + 兼容性校验）----
+  // 装机池 = 各榜有参考价的条目（没有流通价撑不起预算方案）；电源/机箱/散热无数据，只给瓦数与预留提示
+  function viewBuild() {
+    const PRICE = window.PRICE || {};
+    const BUILD_KEY = 'cpuzz_build_v1';
+    const st = { budget: 6000, use: 'bal', picks: {} };
+    try { Object.assign(st, JSON.parse(localStorage.getItem(BUILD_KEY)) || {}); } catch { /* 忽略坏档 */ }
+
+    const pool = {};
+    for (const cat of ['cpu', 'mb', 'ram', 'gpu', 'disk']) {
+      pool[cat] = LADDERS[cat].items
+        .filter(i => PRICE[cat] && PRICE[cat][i.name] != null)
+        // 数据中心 / 工作站卡（NVIDIA A10/A100/RTX A6000 级）不进消费级装机池
+        .filter(i => cat !== 'gpu' || (/GeForce|Radeon|Arc/i.test(i.name) || /^RTX \d{3,4}/i.test(i.name)))
+        .map(i => ({ name: i.name, score: i.score, price: PRICE[cat][i.name], m: i.m }));
+    }
+    const poolName = new Map(); for (const c in pool) pool[c].forEach(i => poolName.set(c + '|' + i.name, i));
+    const itemOf = (cat, name) => poolName.get(cat + '|' + name);
+    const spec = (i, k) => (i && (i.m.find(m => m[0] === k) || [])[1]) || '';
+    const specN = (i, k) => (i && (i.m.find(m => m[0] === k) || [])[2]);
+    const socketOf = s => { const m = String(s || '').match(/AM[45]|LGA\s?\d{3,4}/); return m ? m[0].replace(/\s/g, '') : null; };
+    const ddrOf = s => { const m = String(s || '').match(/DDR[345]/); return m ? m[0] : null; };
+    const freqOf = s => { const m = String(s || '').match(/(\d{4,5})/); return m ? +m[1] : null; };
+    const pcieGen = s => { const m = String(s || '').match(/PCIe\s?(\d)/); return m ? +m[1] : null; };
+    const pctOf = (cat, score) => {
+      const arr = LADDERS[cat].items.map(i => i.score).sort((a, b) => a - b);
+      const lo = arr.findIndex(v => v >= score);
+      return lo < 0 ? 1 : lo / (arr.length - 1);
+    };
+    const RAM_PLATFORMS = new Set(['通用', '全平台']);
+    const ramFitsCpu = (ram, cpuSock) => {
+      const p = String(spec(ram, '平台'));
+      if (RAM_PLATFORMS.has(p) || /通用/.test(p)) return true;
+      return cpuSock && p.includes(cpuSock);
+    };
+
+    // 用途 → 五大件在「可分配预算（总预算 × 0.85，余下留给电源/机箱/散热/外设）」里的占比
+    const RATIOS = {
+      bal: { label: '均衡', cpu: .28, gpu: .42, mb: .12, ram: .10, disk: .08 },
+      game: { label: '游戏向', cpu: .22, gpu: .48, mb: .11, ram: .09, disk: .10 },
+      prod: { label: '生产力向', cpu: .35, gpu: .30, mb: .13, ram: .14, disk: .08 },
+    };
+
+    // 自动生成：cpu 固定 → gpu → mb(插槽匹配) → ram(代数+平台匹配) → disk
+    function autoPick() {
+      const budget = Math.max(0, st.budget) * 0.85;
+      const r = RATIOS[st.use] || RATIOS.bal;
+      const q = k => budget * r[k];
+      // 内存/硬盘同价位性能差异大：配额 ±40% 内直接挑性能最高；其余品类按价格邻近
+      const near = (cat, quota, filter) => {
+        const list = pool[cat].filter(filter || (() => true));
+        if (!list.length) return null;
+        const inRange = list.filter(x => x.price >= quota * 0.6 && x.price <= quota * 1.4);
+        const cmp = (cat === 'ram' || cat === 'disk') && inRange.length
+          ? (a, b) => b.score - a.score
+          : (a, b) => Math.abs(a.price - quota) - Math.abs(b.price - quota) || b.score - a.score;
+        return ((cat === 'ram' || cat === 'disk') && inRange.length ? inRange : list).slice().sort(cmp)[0];
+      };
+      const cpu = near('cpu', q('cpu'));
+      if (!cpu) return;
+      const gpu = near('gpu', q('gpu'));
+      const sock = socketOf(spec(cpu, '接口'));
+      let mb = near('mb', q('mb'), b => socketOf(spec(b, 'CPU插槽')) === sock) || near('mb', q('mb'));
+      const ddr = ddrOf(spec(mb, '内存支持')) || 'DDR5';
+      let ram = near('ram', q('ram'), x => ddrOf(x.name) === ddr && ramFitsCpu(x, sock))
+        || near('ram', q('ram'), x => ddrOf(x.name) === ddr)
+        || near('ram', q('ram'));
+      // 装机默认 SSD（NVMe 优先），预算实在低才回落机械盘
+      const disk = near('disk', q('disk'), x => /SSD/i.test(spec(x, '类型'))) || near('disk', q('disk'));
+      st.picks = { cpu: cpu.name, gpu: gpu && gpu.name, mb: mb.name, ram: ram && ram.name, disk: disk && disk.name };
+      save();
+    }
+    const save = () => localStorage.setItem(BUILD_KEY, JSON.stringify(st));
+
+    // 兼容性校验 + 功耗 + 总价
+    function analyze() {
+      const p = st.picks;
+      const cpu = itemOf('cpu', p.cpu), mb = itemOf('mb', p.mb), ram = itemOf('ram', p.ram),
+        gpu = itemOf('gpu', p.gpu), disk = itemOf('disk', p.disk);
+      const checks = [];
+      const ok = (label, note) => checks.push({ level: 'ok', label, note });
+      const warn = (label, note) => checks.push({ level: 'warn', label, note });
+      const bad = (label, note) => checks.push({ level: 'bad', label, note });
+      const sockC = socketOf(cpu && spec(cpu, '接口')), sockM = socketOf(mb && spec(mb, 'CPU插槽'));
+      if (cpu && mb) {
+        if (sockC && sockM && sockC === sockM) ok(`插槽匹配 ${sockC}`, 'CPU 可直装此主板');
+        else bad(`插槽不匹配（CPU ${sockC || '?'} vs 主板 ${sockM || '?'}）`, '换主板或换 CPU，否则装不上');
+      }
+      if (mb && ram) {
+        const ddrM = ddrOf(spec(mb, '内存支持')), ddrR = ddrOf(ram.name);
+        if (ddrM && ddrR && ddrM === ddrR) ok(`内存代数 ${ddrR}`, `主板内存支持：${spec(mb, '内存支持')}`);
+        else bad(`内存代数不匹配（内存 ${ddrR || '?'} vs 主板 ${ddrM || '?'}）`, '内存与主板插槽物理不兼容');
+        const freq = freqOf(ram.name), cap = specN(mb, '内存支持');
+        if (freq && cap && freq > cap) warn(`内存 ${freq} MT/s 超主板标称上限 ${cap}`, '需 BIOS 更新开 XMP/EXPO，实际频率可能回落');
+        else if (freq && cap) ok(`内存频率 ${freq} ≤ 主板上限 ${cap}`, '频率余量正常');
+        const fits = ramFitsCpu(ram, sockC);
+        if (!fits && !/EPYC|Xeon|FP8|移动|轻薄本|SP5|LGA4677|LGA3647|LGA4189/.test(spec(ram, '平台')))
+          warn('内存平台未标明支持该插槽', '建议核对主板厂商 QVL 内存兼容列表');
+        else if (!fits) bad('内存平台与 CPU 平台不匹配', '服务器/移动平台内存不能用于该桌面平台');
+      }
+      if (gpu && mb) {
+        const gG = pcieGen(spec(gpu, '接口')), mG = pcieGen(spec(mb, 'PCIe 标准'));
+        if (gG && mG && gG > mG) warn(`显卡 PCIe ${gG}.0 高于主板 PCIe ${mG}.0`, `显卡会降级跑在 PCIe ${mG}.0 x16，性能损失通常 <3%`);
+        else if (gG && mG) ok(`PCIe ${gG}.0 显卡插 PCIe ${mG}.0 板`, '向下兼容，带宽无损');
+      }
+      let watt = null;
+      if (cpu || gpu) {
+        const ct = specN(cpu, 'TDP') || 0, gt = specN(gpu, 'TDP') || 0;
+        watt = Math.ceil((ct + gt + 180) * 1.4 / 50) * 50;
+        ok(`建议电源 ${watt} W`, `CPU ${ct} W + 显卡 ${gt} W + 平台 ≈180 W，×1.4 余量后取整`);
+      }
+      if (cpu && gpu) {
+        const pc = pctOf('cpu', cpu.score), pg = pctOf('gpu', gpu.score);
+        if (pc - pg > 0.4) warn('CPU 明显强于显卡', '游戏场景显卡会是瓶颈，游戏向建议把预算向显卡倾斜');
+        else if (pg - pc > 0.4) warn('显卡明显强于 CPU', '高刷游戏 CPU 可能拖帧；生产力向则无碍');
+        else ok('CPU / 显卡段位均衡', '相对排名接近，无明显瓶颈');
+      }
+      // NVMe 盘才需要 M.2；SATA 盘走 SATA 口无需检查（字段名是「M.2 接口」，值是数量，别拿值匹配字面量）
+      if (disk && /SSD/i.test(spec(disk, '类型') || '') && /PCIe/i.test(spec(disk, '接口') || '') && mb && !specN(mb, 'M.2 接口'))
+        warn('主板未标出 M.2 接口数量', 'NVMe SSD 可能需要转接卡');
+      const rows = [['cpu', cpu], ['gpu', gpu], ['mb', mb], ['ram', ram], ['disk', disk]];
+      const total = rows.reduce((s, [c, it]) => s + (it ? it.price : 0), 0);
+      return { cpu, mb, ram, gpu, disk, checks, watt, total, rows };
+    }
+
+    const LABEL = { cpu: 'CPU', gpu: '显卡', mb: '主板', ram: '内存', disk: '硬盘' };
+    const UNIT = { cpu: '分', gpu: '分', mb: '分', ram: '分', disk: '分', ram2: '' };
+    const SCORE_LABEL = { cpu: 'PassMark', gpu: 'PassMark', mb: '综合分', ram: '带宽 GB/s', disk: 'PassMark' };
+
+    app.innerHTML =
+      `<div class="h2">模拟装机</div>
+       <p class="h2-sub">按预算自动生成配置单并逐项校验兼容性（插槽 / 内存代数与频率 / PCIe 代差 / 电源瓦数 / CPU-显卡瓶颈）。价格为参考行情，型号可手动更换，换完校验会实时重算。</p>
+       <div class="calc-layout">
+         <div class="calc-side">
+           <div class="pick-row"><label class="pick-label">整机预算（¥）</label>
+             <input id="buildB" class="input-base" type="number" min="1000" step="500" value="${st.budget}">
+             <div class="pick-chips" id="buildPre">
+               ${[4000, 6000, 8000, 12000].map(v => `<button class="chip-mini${v === st.budget ? ' on' : ''}" data-v="${v}">¥${v / 1000}k</button>`).join('')}
+             </div>
+           </div>
+           <div class="pick-row"><label class="pick-label">用途倾向</label>
+             <div class="pick-chips" id="buildUse">
+               ${Object.entries(RATIOS).map(([k, r]) => `<button class="chip-mini${k === st.use ? ' on' : ''}" data-k="${k}">${r.label}</button>`).join('')}
+             </div>
+             <div class="pick-tip">游戏向把更多预算给显卡；生产力向（渲染 / 编译 / 多开）给 CPU 和内存；均衡按经典装机比例。预算的 15% 预留给电源、机箱、散热与外设（本站暂无这些品类的价格数据）。</div>
+           </div>
+           <button id="buildGo" class="chip-mini build-go">⚡ 按预算生成配置单</button>
+           <div class="pick-tip">装机池只收录有参考价的型号（CPU ${pool.cpu.length} / 显卡 ${pool.gpu.length} / 主板 ${pool.mb.length} / 内存 ${pool.ram.length} / 硬盘 ${pool.disk.length} 款）。电源只给建议瓦数——按 CPU+显卡 TDP × 1.4 余量估算。</div>
+         </div>
+         <div class="calc-out build-out" id="buildOut" aria-live="polite"></div>
+       </div>`;
+
+    const out = document.getElementById('buildOut');
+    function render() {
+      const wire = () => out.querySelectorAll('.build-select').forEach(sel => {
+        sel.onchange = () => {
+          const cat = sel.dataset.cat;
+          if (sel.value) st.picks[cat] = sel.value; else delete st.picks[cat];
+          save(); render();
+        };
+      });
+      if (!st.picks.cpu) { out.innerHTML = '<p class="status">← 设定预算后点「生成配置单」，或直接在下面挑型号</p>' + blankTable(); wire(); return; }
+      const a = analyze();
+      const levelCls = { ok: 'b-ok', warn: 'b-warn', bad: 'b-bad' };
+      const levelMark = { ok: '✓', warn: '△', bad: '✕' };
+      out.innerHTML =
+        `<div class="calc-total"><span class="calc-num">¥${fmt(a.total)}</span><span class="calc-cap">五大件参考价合计（不含电源机箱外设）</span>
+           ${a.total > Math.max(0, st.budget) * 0.95 ? `<span class="build-over">已超预算：五大件目标约 ¥${fmt(Math.round(st.budget * 0.85))}，可在下方把内存 / 主板 / 硬盘换低一档</span>` : ''}
+         </div>
+         <table class="build-tbl">
+           ${a.rows.map(([cat, it]) => {
+             const opts = pool[cat].slice().sort((x, y) => Math.abs(x.price - (it ? it.price : 0)) - Math.abs(y.price - (it ? it.price : 0)) || y.score - x.score);
+             return `<tr>
+               <th>${LABEL[cat]}</th>
+               <td><select class="build-select" data-cat="${cat}">
+                 <option value="" ${it ? '' : 'selected'}>— 未选 —</option>
+                 ${opts.map(o => `<option value="${esc(o.name)}" ${o.name === (it && it.name) ? 'selected' : ''}>${esc(o.name)} · ¥${fmt(o.price)}</option>`).join('')}
+               </select></td>
+               <td class="build-price">${it ? '¥' + fmt(it.price) : '<i>无</i>'}</td>
+               <td class="build-score">${it ? fmt(it.score) + ' ' + SCORE_LABEL[cat] : ''}</td>
+               <td><a class="build-link" href="#/${cat}/${enc(it ? it.name : '')}">详情</a></td>
+             </tr>`;
+           }).join('')}
+           <tr class="build-psu"><th>电源</th><td colspan="4">${a.watt ? `建议 ≥ <b>${a.watt} W</b>（金牌全模组，预算约 ¥${fmt(Math.round(a.watt * 0.55))}）· 机箱按主板板型 <b>${esc(spec(a.mb, '板型') || 'ATX')}</b> 选` : '—'}</td></tr>
+         </table>
+         <div class="build-checks">
+           <h4>兼容性校验</h4>
+           ${a.checks.map(c => `<div class="b-row ${levelCls[c.level]}"><span class="b-mark">${levelMark[c.level]}</span><span class="b-label">${esc(c.label)}</span><span class="b-note">${esc(c.note || '')}</span></div>`).join('')}
+         </div>
+         <div class="build-actions">
+           <button id="buildCopy" class="chip-mini">📋 复制配置单</button>
+           <span class="build-total-hint">电源/机箱/散热按预留的 15% 预算自行选择；总价为行情参考价，不构成交易依据</span>
+         </div>`;
+      document.getElementById('buildCopy').onclick = () => {
+        const txt = ['【CPUzz 模拟装机单】', `预算 ¥${fmt(st.budget)} · ${RATIOS[st.use].label}`, '',
+          ...a.rows.map(([c, it]) => `${LABEL[c]}：${it ? it.name + '（¥' + fmt(it.price) + '，' + fmt(it.score) + ' ' + SCORE_LABEL[c] + '）' : '未选'}`),
+          a.watt ? `电源：建议 ≥${a.watt}W` : '', `五大件合计：¥${fmt(a.total)}`]
+          .filter(Boolean).join('\n');
+        navigator.clipboard.writeText(txt).then(() => {
+          const b = document.getElementById('buildCopy'); b.textContent = '✓ 已复制'; setTimeout(() => b.textContent = '📋 复制配置单', 1500);
+        });
+      };
+      wire();
+    }
+    function blankTable() {
+      return `<table class="build-tbl">${['cpu', 'gpu', 'mb', 'ram', 'disk'].map(cat => {
+        const opts = pool[cat].slice().sort((x, y) => y.score - x.score);
+        const cur = st.picks[cat];
+        return `<tr><th>${LABEL[cat]}</th><td><select class="build-select" data-cat="${cat}">
+          <option value="" ${cur ? '' : 'selected'}>— 未选 —</option>
+          ${opts.map(o => `<option value="${esc(o.name)}" ${o.name === cur ? 'selected' : ''}>${esc(o.name)} · ¥${fmt(o.price)}</option>`).join('')}
+        </select></td><td class="build-score" colspan="3"></td></tr>`;
+      }).join('')}</table>`;
+    }
+    document.getElementById('buildB').oninput = () => {
+      st.budget = Math.max(0, parseInt(document.getElementById('buildB').value, 10) || 0); save();
+      document.querySelectorAll('#buildPre .chip-mini').forEach(x => x.classList.toggle('on', +x.dataset.v === st.budget));
+    };
+    document.getElementById('buildPre').addEventListener('click', e => {
+      const b = e.target.closest('.chip-mini'); if (!b) return;
+      st.budget = +b.dataset.v; document.getElementById('buildB').value = st.budget; save(); render();
+    });
+    document.getElementById('buildUse').addEventListener('click', e => {
+      const b = e.target.closest('.chip-mini'); if (!b) return;
+      st.use = b.dataset.k; save(); render();
+    });
+    document.getElementById('buildGo').onclick = () => {
+      autoPick(); document.querySelectorAll('#buildUse .chip-mini').forEach(x => x.classList.toggle('on', x.dataset.k === st.use));
+      render();
+    };
+    // 首次进入：无配置时先给一份默认单，让页面直接有内容
+    if (!st.picks.cpu) autoPick();
+    render();
+  }
+
   // ---- 关于 / 免责 ----
   function viewAbout() {
     const rows = CATS.map(c => {
@@ -1431,7 +1666,7 @@
     // 旧深链兼容：#/ssd、#/hdd、#/compare/ssd 等统一归到合并后的 disk 榜
     parts.forEach((p, i) => { if (CAT_ALIAS[p]) parts[i] = CAT_ALIAS[p]; });
     let current = catOf(rawPath);
-    const navKey = ['tools', 'checks', 'calc', 'about'].includes(parts[0]) ? parts[0]
+    const navKey = ['tools', 'checks', 'calc', 'build', 'about'].includes(parts[0]) ? parts[0]
       : parts.length === 0 ? '/' : current || '/';
     buildNav(navKey);
     if (parts[0] === 'card') {
@@ -1456,6 +1691,7 @@
     else if (parts[0] === 'tools') viewTools();
     else if (parts[0] === 'checks') { current = 'checks'; viewChecks(); }
     else if (parts[0] === 'calc') { current = 'calc'; viewCalc(); }
+    else if (parts[0] === 'build') { current = 'build'; viewBuild(); }
     else if (parts[0] === 'about') { current = 'about'; viewAbout(); }
     else if (parts.length > 0) view404(parts.join('/'));
     else viewHub();
