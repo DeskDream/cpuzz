@@ -503,6 +503,28 @@ td.win { font-weight: 700; background: color-mix(in srgb, var(--wc, var(--accent
 .build-over { display: block; margin-top: 6px; font-size: 11.5px; color: #b45309; }
 @media (prefers-color-scheme: dark) { .build-over { color: #fbbf24; } }
 .build-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+/* 三方案对比 */
+.cmp3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.plan-card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.plan-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 15px; }
+.plan-head span { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.plan-row { display: flex; align-items: center; gap: 7px; padding: 4px 0; font-size: 12px; min-width: 0; }
+.plan-cat { color: var(--text-2); font-weight: 600; flex-shrink: 0; width: 34px; }
+.plan-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.plan-price { color: var(--text-3); font-variant-numeric: tabular-nums; flex-shrink: 0; font-size: 11.5px; }
+.plan-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+.plan-verdict { font-size: 11.5px; font-weight: 600; }
+.plan-verdict--ok { color: #16a34a; } .plan-verdict--warn { color: #d97706; } .plan-verdict--bad { color: #dc2626; }
+.plan-watt { font-size: 11.5px; color: var(--text-3); }
+.plan-use { margin-left: auto; cursor: pointer; font-size: 12px; }
+/* 分享图 lightbox 的按钮条 */
+.build-share { flex-direction: column; gap: 14px; }
+.lb-actions { display: flex; gap: 10px; }
+.lb-actions .chip-mini { background: rgba(255, 255, 255, .92); cursor: pointer; }
+@media (prefers-color-scheme: dark) {
+  .plan-verdict--ok { color: #4ade80; } .plan-verdict--warn { color: #fbbf24; } .plan-verdict--bad { color: #f87171; }
+}
+@media (max-width: 900px) { .cmp3-grid { grid-template-columns: 1fr; } }
 @media (prefers-color-scheme: dark) {
   .b-ok .b-mark { color: #4ade80; }
   .b-warn .b-mark { color: #fbbf24; }

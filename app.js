@@ -1365,7 +1365,7 @@
 
   // ---- 模拟装机（配置单 + 兼容性校验）----
   // 装机池 = 各榜有参考价的条目（没有流通价撑不起预算方案）；电源/机箱/散热无数据，只给瓦数与预留提示
-  function viewBuild() {
+  function viewBuild(q) {
     const PRICE = window.PRICE || {};
     const BUILD_KEY = 'cpuzz_build_v1';
     const st = { budget: 6000, use: 'bal', picks: {} };
@@ -1377,7 +1377,7 @@
         .filter(i => PRICE[cat] && PRICE[cat][i.name] != null)
         // 数据中心 / 工作站卡（NVIDIA A10/A100/RTX A6000 级）不进消费级装机池
         .filter(i => cat !== 'gpu' || (/GeForce|Radeon|Arc/i.test(i.name) || /^RTX \d{3,4}/i.test(i.name)))
-        .map(i => ({ name: i.name, score: i.score, price: PRICE[cat][i.name], m: i.m }));
+        .map(i => ({ name: i.name, brand: i.brand, score: i.score, price: PRICE[cat][i.name], m: i.m }));
     }
     const poolName = new Map(); for (const c in pool) pool[c].forEach(i => poolName.set(c + '|' + i.name, i));
     const itemOf = (cat, name) => poolName.get(cat + '|' + name);
@@ -1406,11 +1406,12 @@
       prod: { label: '生产力向', cpu: .35, gpu: .30, mb: .13, ram: .14, disk: .08 },
     };
 
-    // 自动生成：cpu 固定 → gpu → mb(插槽匹配) → ram(代数+平台匹配) → disk
-    function autoPick() {
-      const budget = Math.max(0, st.budget) * 0.85;
-      const r = RATIOS[st.use] || RATIOS.bal;
-      const q = k => budget * r[k];
+    // 自动生成：cpu 固定 → gpu → mb(插槽匹配) → ram(代数+平台匹配) → disk。
+    // computePlan 纯函数（不动 st），autoPick 与三方案对比共用
+    function computePlan(use, budget) {
+      const b = Math.max(0, budget) * 0.85;
+      const r = RATIOS[use] || RATIOS.bal;
+      const q = k => b * r[k];
       // 内存/硬盘同价位性能差异大：配额 ±40% 内直接挑性能最高；其余品类按价格邻近
       const near = (cat, quota, filter) => {
         const list = pool[cat].filter(filter || (() => true));
@@ -1422,24 +1423,27 @@
         return ((cat === 'ram' || cat === 'disk') && inRange.length ? inRange : list).slice().sort(cmp)[0];
       };
       const cpu = near('cpu', q('cpu'));
-      if (!cpu) return;
+      if (!cpu) return null;
       const gpu = near('gpu', q('gpu'));
       const sock = socketOf(spec(cpu, '接口'));
-      let mb = near('mb', q('mb'), b => socketOf(spec(b, 'CPU插槽')) === sock) || near('mb', q('mb'));
+      const mb = near('mb', q('mb'), x => socketOf(spec(x, 'CPU插槽')) === sock) || near('mb', q('mb'));
       const ddr = ddrOf(spec(mb, '内存支持')) || 'DDR5';
-      let ram = near('ram', q('ram'), x => ddrOf(x.name) === ddr && ramFitsCpu(x, sock))
+      const ram = near('ram', q('ram'), x => ddrOf(x.name) === ddr && ramFitsCpu(x, sock))
         || near('ram', q('ram'), x => ddrOf(x.name) === ddr)
         || near('ram', q('ram'));
       // 装机默认 SSD（NVMe 优先），预算实在低才回落机械盘
       const disk = near('disk', q('disk'), x => /SSD/i.test(spec(x, '类型'))) || near('disk', q('disk'));
-      st.picks = { cpu: cpu.name, gpu: gpu && gpu.name, mb: mb.name, ram: ram && ram.name, disk: disk && disk.name };
+      return { cpu: cpu.name, gpu: gpu && gpu.name, mb: mb.name, ram: ram && ram.name, disk: disk && disk.name };
+    }
+    function autoPick() {
+      st.picks = computePlan(st.use, st.budget);
       save();
     }
     const save = () => localStorage.setItem(BUILD_KEY, JSON.stringify(st));
 
-    // 兼容性校验 + 功耗 + 总价
-    function analyze() {
-      const p = st.picks;
+    // 兼容性校验 + 功耗 + 总价（picks 可传入对比方案的临时配置）
+    function analyze(picksArg) {
+      const p = picksArg || st.picks;
       const cpu = itemOf('cpu', p.cpu), mb = itemOf('mb', p.mb), ram = itemOf('ram', p.ram),
         gpu = itemOf('gpu', p.gpu), disk = itemOf('disk', p.disk);
       const checks = [];
@@ -1554,8 +1558,11 @@
          </div>
          <div class="build-actions">
            <button id="buildCopy" class="chip-mini">📋 复制配置单</button>
+           <button id="buildImg" class="chip-mini">🖼️ 生成分享图</button>
+           <button id="buildCmp3" class="chip-mini">⚖️ 三方案对比</button>
            <span class="build-total-hint">电源/机箱/散热按预留的 15% 预算自行选择；总价为行情参考价，不构成交易依据</span>
-         </div>`;
+         </div>
+         <div id="buildCmp3Out"></div>`;
       document.getElementById('buildCopy').onclick = () => {
         const txt = ['【CPUzz 模拟装机单】', `预算 ¥${fmt(st.budget)} · ${RATIOS[st.use].label}`, '',
           ...a.rows.map(([c, it]) => `${LABEL[c]}：${it ? it.name + '（¥' + fmt(it.price) + '，' + fmt(it.score) + ' ' + SCORE_LABEL[c] + '）' : '未选'}`),
@@ -1565,7 +1572,147 @@
           const b = document.getElementById('buildCopy'); b.textContent = '✓ 已复制'; setTimeout(() => b.textContent = '📋 复制配置单', 1500);
         });
       };
+      document.getElementById('buildImg').onclick = () => openShareCard(a);
+      document.getElementById('buildCmp3').onclick = () => {
+        const box = document.getElementById('buildCmp3Out');
+        if (box.dataset.on) { box.innerHTML = ''; box.dataset.on = ''; return; }
+        box.dataset.on = '1';
+        box.innerHTML = renderCompare3();
+        box.querySelectorAll('.plan-use').forEach(b => {
+          b.onclick = () => {
+            const k = b.dataset.k;
+            st.use = k;
+            st.picks = computePlan(k, st.budget) || st.picks;
+            save(); render();
+            document.querySelectorAll('#buildUse .chip-mini').forEach(x => x.classList.toggle('on', x.dataset.k === st.use));
+          };
+        });
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
       wire();
+    }
+
+    // 三方案对比：同一预算下 均衡/游戏向/生产力向 三套自动单并排
+    function renderCompare3() {
+      const plans = ['bal', 'game', 'prod'].map(k => {
+        const picks = computePlan(k, st.budget);
+        return picks && { k, label: RATIOS[k].label, a: analyze(picks) };
+      }).filter(Boolean);
+      const cnt = a => {
+        const c = { ok: 0, warn: 0, bad: 0 };
+        a.checks.forEach(x => c[x.level]++);
+        return c;
+      };
+      return `<div class="cmp3-grid">${plans.map(p => {
+        const c = cnt(p.a);
+        return `<div class="plan-card">
+          <div class="plan-head"><b>${p.label}</b><span>¥${fmt(p.a.total)}</span></div>
+          ${p.a.rows.map(([cat, it]) => `<div class="plan-row"><i class="brand-dot" style="background:${colorOf(LADDERS[cat], { brand: it && it.brand })}"></i><span class="plan-cat">${LABEL[cat]}</span><span class="plan-name">${esc(it ? it.name : '未选')}</span><span class="plan-price">${it ? '¥' + fmt(it.price) : ''}</span></div>`).join('')}
+          <div class="plan-foot">
+            <span class="plan-verdict ${c.bad ? 'plan-verdict--bad' : c.warn ? 'plan-verdict--warn' : 'plan-verdict--ok'}">${c.bad ? '✕ ' + c.bad + ' 项冲突' : c.warn ? '△ ' + c.warn + ' 项提醒' : '✓ 兼容全过'}</span>
+            ${p.a.watt ? `<span class="plan-watt">${p.a.watt}W</span>` : ''}
+            <button class="chip-mini plan-use" data-k="${p.k}">用这套</button>
+          </div>
+        </div>`;
+      }).join('')}</div>
+      <p class="build-total-hint" style="margin-top:8px">同一预算按三种配比生成；「用这套」会把方案套到上方主单，可继续手动换件微调。</p>`;
+    }
+
+    // 装机单分享图：1080×1440 竖版 canvas，样式沿用天梯图生成器（浅色卡片风）
+    function openShareCard(a) {
+      const cv = document.createElement('canvas');
+      cv.width = 1080; cv.height = 1440;
+      drawShareCard(cv.getContext('2d'), a);
+      const url = cv.toDataURL('image/png');
+      const lb = document.createElement('div');
+      lb.className = 'img-lightbox build-share';
+      lb.innerHTML = `<img alt="装机单分享图" src="${url}">
+        <div class="lb-actions">
+          <button class="chip-mini" id="lbDl">下载 PNG</button>
+          <button class="chip-mini" id="lbCp">复制图片</button>
+          <button class="chip-mini" id="lbX">关闭</button>
+        </div>`;
+      lb.onclick = e => { if (e.target === lb) lb.remove(); };
+      document.body.appendChild(lb);
+      lb.querySelector('#lbX').onclick = () => lb.remove();
+      lb.querySelector('#lbDl').onclick = () => {
+        const aEl = document.createElement('a');
+        aEl.href = url; aEl.download = 'CPUzz装机单.png'; aEl.click();
+      };
+      lb.querySelector('#lbCp').onclick = () => {
+        cv.toBlob(blob => {
+          if (!blob) return;
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(() => { const b = lb.querySelector('#lbCp'); b.textContent = '✓ 已复制'; setTimeout(() => b.textContent = '复制图片', 1500); })
+            .catch(() => { const b = lb.querySelector('#lbCp'); b.textContent = '浏览器不支持，请用下载'; setTimeout(() => b.textContent = '复制图片', 2000); });
+        });
+      };
+    }
+    function drawShareCard(g, a) {
+      const F = (size, weight) => `${weight || 400} ${size}px "PingFang SC","Microsoft YaHei",sans-serif`;
+      g.textBaseline = 'alphabetic';
+      g.fillStyle = '#f2f4f8'; g.fillRect(0, 0, 1080, 1440);
+      // 头部
+      g.fillStyle = '#2563eb'; g.fillRect(0, 0, 1080, 10);
+      g.fillStyle = '#1b1d22'; g.font = F(52, 700);
+      g.fillText('CPUzz · 模拟装机单', 70, 118);
+      g.fillStyle = '#6b7280'; g.font = F(26);
+      g.fillText(`预算 ¥${fmt(st.budget)} · ${RATIOS[st.use].label} · ${new Date().toISOString().slice(0, 10)} 行情`, 70, 162);
+      // 五大件行
+      let y = 210;
+      const CAT_BG = { cpu: '#2563eb', gpu: '#16a34a', mb: '#d97706', ram: '#7c3aed', disk: '#0891b2' };
+      a.rows.forEach(([cat, it]) => {
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.roundRect(70, y, 940, 128, 18); g.fill();
+        g.fillStyle = CAT_BG[cat] || '#555';
+        g.beginPath(); g.roundRect(94, y + 22, 108, 40, 10); g.fill();
+        g.fillStyle = '#fff'; g.font = F(24, 600);
+        g.fillText(LABEL[cat], 100, y + 50);
+        g.fillStyle = '#1b1d22'; g.font = F(30, 600);
+        g.fillText(it ? it.name : '— 未选 —', 224, y + 52);
+        g.fillStyle = '#8a9099'; g.font = F(21);
+        g.fillText(it ? `${fmt(it.score)} ${SCORE_LABEL[cat]}` : '', 224, y + 92);
+        if (it) {
+          g.fillStyle = '#2563eb'; g.font = F(34, 700); g.textAlign = 'right';
+          g.fillText('¥' + fmt(it.price), 980, y + 60);
+          g.textAlign = 'left';
+        }
+        y += 148;
+      });
+      // 电源行
+      if (a.watt) {
+        g.fillStyle = '#eef2ff';
+        g.beginPath(); g.roundRect(70, y, 940, 78, 16); g.fill();
+        g.fillStyle = '#3730a3'; g.font = F(24, 600);
+        g.fillText(`电源建议 ≥ ${a.watt} W`, 94, y + 48);
+        g.font = F(21); g.fillStyle = '#6b7280'; g.textAlign = 'right';
+        g.fillText('×1.4 余量 · 机箱/散热/外设按总预算 15% 预留', 986, y + 48);
+        g.textAlign = 'left';
+        y += 96;
+      }
+      // 总价
+      g.fillStyle = '#6b7280'; g.font = F(26);
+      g.fillText('五大件参考价合计', 70, y + 46);
+      g.fillStyle = '#2563eb'; g.font = F(76, 800);
+      g.fillText('¥' + fmt(a.total), 70, y + 128);
+      // 校验摘要
+      const nOk = a.checks.filter(c => c.level === 'ok').length;
+      const nWarn = a.checks.filter(c => c.level === 'warn').length;
+      const nBad = a.checks.filter(c => c.level === 'bad').length;
+      g.fillStyle = '#1b1d22'; g.font = F(28, 700);
+      g.fillText('兼容性校验', 70, y + 208);
+      g.font = F(26, 600);
+      if (nOk) { g.fillStyle = '#16a34a'; g.fillText(`✓ ${nOk}`, 260, y + 208); }
+      if (nWarn) { g.fillStyle = '#d97706'; g.fillText(`△ ${nWarn}`, 350, y + 208); }
+      if (nBad) { g.fillStyle = '#dc2626'; g.fillText(`✕ ${nBad}`, 440, y + 208); }
+      g.font = F(22); g.fillStyle = '#4b5563';
+      const notes = a.checks.filter(c => c.level !== 'ok').slice(0, 2).map(c => `${c.level === 'bad' ? '✕' : '△'} ${c.label}`);
+      notes.forEach((s, i) => g.fillText(s, 70, y + 252 + i * 36));
+      // 底部
+      g.fillStyle = '#d1d5db'; g.fillRect(70, 1352, 940, 2);
+      g.fillStyle = '#9ca3af'; g.font = F(22);
+      g.fillText('CPUzz 硬件天梯榜 · 价格为参考行情，不构成交易依据', 70, 1394);
+      g.textAlign = 'right'; g.fillText('#/build 生成', 1010, 1394); g.textAlign = 'left';
     }
     function blankTable() {
       return `<table class="build-tbl">${['cpu', 'gpu', 'mb', 'ram', 'disk'].map(cat => {
@@ -1596,6 +1743,9 @@
     // 首次进入：无配置时先给一份默认单，让页面直接有内容
     if (!st.picks.cpu) autoPick();
     render();
+    // URL 参数直开：#/build?cmp=1 展开三方案对比，?img=1 弹分享图（便于分享/测试）
+    if (q && q.cmp) document.getElementById('buildCmp3').click();
+    if (q && q.img) openShareCard(analyze());
   }
 
   // ---- 关于 / 免责 ----
@@ -1691,7 +1841,7 @@
     else if (parts[0] === 'tools') viewTools();
     else if (parts[0] === 'checks') { current = 'checks'; viewChecks(); }
     else if (parts[0] === 'calc') { current = 'calc'; viewCalc(); }
-    else if (parts[0] === 'build') { current = 'build'; viewBuild(); }
+    else if (parts[0] === 'build') { current = 'build'; viewBuild(q); }
     else if (parts[0] === 'about') { current = 'about'; viewAbout(); }
     else if (parts.length > 0) view404(parts.join('/'));
     else viewHub();
