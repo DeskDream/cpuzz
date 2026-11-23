@@ -1925,6 +1925,7 @@
     parts.forEach((p, i) => { if (CAT_ALIAS[p]) parts[i] = CAT_ALIAS[p]; });
     let current = catOf(rawPath);
     const navKey = ['tools', 'checks', 'calc', 'build', 'about'].includes(parts[0]) ? parts[0]
+      : parts[0] === 'compare' && LADDERS[parts[1]] ? parts[1]  // 对比页高亮对应榜单，而非「首页」
       : parts.length === 0 ? '/' : current || '/';
     buildNav(navKey);
     if (parts[0] === 'card') {
