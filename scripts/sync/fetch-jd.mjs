@@ -5,9 +5,12 @@
 // 2. 联盟后台「推广管理 → 媒体管理」创建媒体应用，拿 AppKey + SecretKey
 //    ⚠ Secret 只在创建时完整显示一次，忘了只能重置（旧密钥立即失效）
 //    ⚠ 应用名/简介按真实用途填（如"硬件价格参考工具"），信息不符会被限流/封钥
-// 3. 配置环境变量后运行：
-//      JD_APPKEY=xxx JD_SECRET=xxx node scripts/sync/fetch-jd.mjs           (dry-run)
-//      JD_APPKEY=xxx JD_SECRET=xxx node scripts/sync/fetch-jd.mjs --write   (写盘)
+// 3. 运行（密钥已配置在本目录 jd.env，脚本自动加载，且该文件已 gitignore 防止泄露）：
+//      node scripts/sync/fetch-jd.mjs           (dry-run)
+//      node scripts/sync/fetch-jd.mjs --write   (写盘)
+//    ⚠ 调用报 403「无访问权限」时：去京东联盟后台申请接口权限——
+//      推广模式申请 https://union.jd.com/openplatform/groupApply（选工具商类/导购类），
+//      或应用详情 → 接口权限 → 申请 jd.union.open.goods.query / goods.detail.query
 //
 // ── 技术要点 ─────────────────────────────────────────────────
 // - 接口：jd.union.open.goods.query（关键词查询商品，返回京东价/券后价/佣金）
@@ -26,6 +29,15 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import vm from 'vm';
+
+// 自动加载本地 jd.env（gitignore，不入库；环境变量优先）
+const ENV_FILE = new URL('./jd.env', import.meta.url);
+if (fs.existsSync(ENV_FILE)) {
+  for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.+?)\s*$/);
+    if (m && process.env[m[1]] == null) process.env[m[1]] = m[2];
+  }
+}
 
 const APPKEY = process.env.JD_APPKEY;
 const SECRET = process.env.JD_SECRET;
@@ -50,10 +62,14 @@ function sign(params) {
 }
 
 async function call(method, biz) {
+  // 京东网关校验北京时间（yyyy-MM-dd HH:mm:ss），用本地时间而非 UTC
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const ts = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   const params = {
     method,
     app_key: APPKEY,
-    timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    timestamp: ts,
     format: 'json',
     v: '1.0',
     sign_method: 'md5',
