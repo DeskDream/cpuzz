@@ -31,5 +31,11 @@ for (const [label, script, needsWrite] of STEPS) {
   const r = spawnSync('node', args, { cwd: root, stdio: 'inherit' });
   if (r.status !== 0) { console.log(`!!! ${label} 失败（exit ${r.status}）`); fail++; }
 }
+// 写盘模式下顺带跑价格波动监控（--snapshot 由调用方决定是否固化）
+if (WRITE) {
+  console.log('\n========== 价格波动监控 ==========');
+  const m = spawnSync('node', [join(here, 'price-monitor.mjs')], { cwd: root, stdio: 'inherit' });
+  if (m.status !== 0) console.log('!!! 价格监控失败（不阻塞同步）');
+}
 console.log(fail ? `\n完成，${fail} 步失败` : '\n全部步骤完成 ✓' + (WRITE ? '（已写盘）' : '（dry-run）'));
 process.exit(fail ? 1 : 0);
