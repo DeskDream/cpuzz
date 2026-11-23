@@ -1063,6 +1063,7 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
     compare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 8h5M4 8l3 8M20 8h-5M20 8l-3 8"/></svg>',
     tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.6 8.6a2.1 2.1 0 0 1-3-3z"/><path d="M6 6l3 3"/></svg>',
+    build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="7" height="5" rx="1"/><rect x="14" y="7" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="3" rx="1"/><path d="M6.5 4v3M17.5 4v3"/></svg>',
   };
 
   // 七榜分类图标：跟 hub-card 的 --accent 主题色联动着色
@@ -1083,6 +1084,7 @@
     const acts = [
       { k: 'search', t: '查型号参数', d: `全站${CATS.length}榜即时搜索，含完整规格`, href: '#/cpu', c: '#2563eb', focus: true },
       { k: 'compare', t: '型号对比', d: '最多 3 个型号逐项分胜负', href: '#/compare/cpu', c: '#0f766e' },
+      { k: 'build', t: '模拟装机', d: '按预算自动出配置单，逐项校验兼容', href: '#/build', c: '#dc2626' },
       { k: 'card', t: '生成天梯图', d: '把任一榜单画成竖图，带水印可分享', href: '#/cpu?gen=1', c: '#d85a30' },
       { k: 'tool', t: '性能工具', d: `${TOOLS.length} 款官方渠道直达`, href: '#/tools', c: '#7c3aed' },
     ];
@@ -1825,9 +1827,13 @@
         </select></td><td class="build-score" colspan="3"></td></tr>`;
       }).join('')}</table>`;
     }
+    let bTimer = null;
     document.getElementById('buildB').oninput = () => {
       st.budget = Math.max(0, parseInt(document.getElementById('buildB').value, 10) || 0); save();
       document.querySelectorAll('#buildPre .chip-mini').forEach(x => x.classList.toggle('on', +x.dataset.v === st.budget));
+      // 手动输入防抖 600ms 后自动重算（未手动改件时），与预算芯片行为一致；改过件则只存档不动配置
+      clearTimeout(bTimer);
+      bTimer = setTimeout(() => { if (!st.manual) { autoPick(); render(); } }, 600);
     };
     document.getElementById('buildPre').addEventListener('click', e => {
       const b = e.target.closest('.chip-mini'); if (!b) return;

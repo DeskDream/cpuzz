@@ -34,6 +34,11 @@ const live = new Map();
 while ((m = re.exec(html))) live.set(m[1].replace(/&amp;/g, '&').trim(), parseInt(m[2].replace(/,/g, ''), 10));
 console.log(`[igpu] gpu_list.php 解析到 ${live.size} 条`);
 
+// PassMark 泛化名 → 站内显示名（更新与候选过滤都要过这层映射，防重复入库）
+const ALIAS = { 'Intel Graphics': 'Intel Graphics (Meteor Lake)' };
+const storeName = n => ALIAS[n] || n;
+const liveByStore = new Map([...live.entries()].map(([n, s]) => [storeName(n), s]));
+
 // 写盘模式
 const WRITE = process.argv.includes('--write');
 const sb = { window: {} };
@@ -44,7 +49,7 @@ if (!items) { console.log('!! data.js 中没有 igpu 榜'); process.exit(1); }
 let upd = 0, miss = [];
 const changes = []; // [name, newScore] 先收集再改（避免改完 v === it.score 跳过）
 for (const it of items) {
-  const v = live.get(it.name);
+  const v = liveByStore.get(it.name);
   if (v == null) { miss.push(it.name); continue; }
   if (v !== it.score) {
     console.log(`  [${WRITE ? 'set' : 'dry'}] ${it.name}: ${it.score} → ${v}`);
@@ -58,7 +63,7 @@ if (miss.length) console.log('未命中实时源（保持原值）: ' + miss.joi
 
 // 库外核显候选报告（按过滤模式命中但库里没有的，人工审核后收录）
 const known = new Set(items.map(i => i.name));
-const cand = [...live.entries()].filter(([n, s]) => (isIntel(n) || isAMD(n)) && !known.has(n) && s >= 400)
+const cand = [...live.entries()].filter(([n, s]) => (isIntel(n) || isAMD(n)) && !known.has(storeName(n)) && s >= 400)
   .sort((a, b) => b[1] - a[1]).slice(0, 20);
 if (cand.length) {
   console.log('\n===== 库外核显候选（前 20，人工审核后收录）=====');
