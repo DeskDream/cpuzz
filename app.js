@@ -1888,7 +1888,8 @@
          </div>
          <div class="score-section"><h3>路线图</h3>
            <div class="about-card">
-             <p class="about-p" style="margin-top:0">已排期：核显 / 笔记本硬件分榜数据评估、跨榜对比（装机配置单）。</p>
+             <p class="about-p" style="margin-top:0">已完成：核显天梯榜、模拟装机（跨榜配置单 + 兼容性校验）、全站搜索增强、价格波动监控、每周数据自动同步。</p>
+            <p class="about-p">评估中：笔记本硬件分榜；筹备中：社区联动（型号页跳转讨论区）、二手价众包提交、京东全新实时价（接口权限审批中）。</p>
              <p class="about-p">技术栈：纯静态站（原生 JS，无框架无构建），数据全部在一个 <b>data.js</b> 里，欢迎对照 README 自查数据口径。</p>
            </div>
          </div>
