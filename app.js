@@ -1080,7 +1080,7 @@
     q = q || {};
     const total = CATS.reduce((s, c) => s + LADDERS[c].items.length, 0);
     const acts = [
-      { k: 'search', t: '查型号参数', d: `全站${CATS.length}榜即时搜索，含完整规格`, href: '#/cpu', c: '#2563eb' },
+      { k: 'search', t: '查型号参数', d: `全站${CATS.length}榜即时搜索，含完整规格`, href: '#/cpu', c: '#2563eb', focus: true },
       { k: 'compare', t: '型号对比', d: '最多 3 个型号逐项分胜负', href: '#/compare/cpu', c: '#0f766e' },
       { k: 'card', t: '生成天梯图', d: '把任一榜单画成竖图，带水印可分享', href: '#/cpu?gen=1', c: '#d85a30' },
       { k: 'tool', t: '性能工具', d: `${TOOLS.length} 款官方渠道直达`, href: '#/tools', c: '#7c3aed' },
@@ -1091,7 +1091,7 @@
          <p class="hero-desc">硬件天梯榜 · 型号验机清单 · 一键生成分享图。数据驱动的选购与验机参考 —— 型号页里还有该型号的逐项核验判据，买二手先照着过一遍。</p>
        </section>
        <div class="act-grid">${acts.map(a => `
-         <a class="act-card" href="${a.href}" style="--ac:${a.c}">
+         <a class="act-card" href="${a.href}" style="--ac:${a.c}"${a.focus ? ' data-focus' : ''}>
            <span class="act-ico">${ICON[a.k]}</span>
            <span class="act-t">${a.t}</span>
            <span class="act-d">${a.d}</span>
@@ -1126,16 +1126,20 @@
     const qs = document.getElementById('qs');
     const res = document.getElementById('qsRes');
     let t;
+    // 归一化：小写 + 去空格/连字符，让 "rtx5090" 命中 "GeForce RTX 5090"
+    const norm = s => String(s || '').toLowerCase().replace(/[\s-]+/g, '');
     const runSearch = () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        const kw = qs.value.trim().toLowerCase();
+        const kw = norm(qs.value);
         if (!kw) { res.innerHTML = ''; res.classList.remove('on'); return; }
         const hits = [];
         CATS.forEach(c => {
           LADDERS[c].items.forEach(it => {
-            const pos = it.name.toLowerCase().indexOf(kw);
-            if (pos >= 0) hits.push({ cat: c, it, head: pos === 0 ? 0 : 1 });
+            const nName = norm(it.name), nBrand = norm(it.brand);
+            // 型号名命中优先于品牌词命中
+            const head = nName.startsWith(kw) ? 0 : nName.includes(kw) ? 1 : nBrand.includes(kw) ? 2 : -1;
+            if (head >= 0) hits.push({ cat: c, it, head });
           });
         });
         hits.sort((a, b) => a.head - b.head || b.it.score - a.it.score);
@@ -1161,6 +1165,13 @@
       }
     };
     qsResEl = res;
+    // 「查型号参数」入口卡：点击聚焦搜索框而不是跳转
+    const searchAct = document.querySelector('.act-card[data-focus]');
+    if (searchAct) searchAct.addEventListener('click', e => {
+      e.preventDefault();
+      qs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => qs.focus(), 350);
+    });
   }
   // 点击页面空白处收起搜索结果（只注册一次，避免重复监听）
   let qsResEl = null;
