@@ -2,5 +2,4 @@ _shots/
 node_modules/
 .DS_Store
 _archive/
-scripts/sync/jd.env
-_shot_*.png
+.vercel/

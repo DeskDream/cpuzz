@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FPS &amp; GPU test · cpuzz.com</title>
+<meta name="description" content="Free browser graphics test: WebGL stress FPS, approximate display refresh rate and full GPU renderer details. Runs locally.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="FPS &amp; GPU test · cpuzz.com">
+<meta property="og:description" content="Free browser graphics test: WebGL stress FPS, approximate display refresh rate and full GPU renderer details. Runs locally.">
+<meta property="og:url" content="https://cpuzz.com/bench">
+<meta property="og:image" content="https://cpuzz.com/assets/og-bench.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — performance test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FPS &amp; GPU test · cpuzz.com">
+<meta name="twitter:description" content="Free browser graphics test: WebGL stress FPS, approximate display refresh rate and full GPU renderer details. Runs locally.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-bench.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/bench">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="bench">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.bench.name"></h1>
+        <p class="page-sub" data-i18n="bench.sub"></p>
+      </div>
+      <span class="pill" data-status="bench"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="bench.howto"></span></p>
+
+  <div class="bench-grid">
+    <div class="card bench-card">
+      <h2 data-i18n="bench.fps"></h2>
+      <p data-i18n="bench.fpsDesc"></p>
+      <div class="bench-screen" id="benchScreen">
+        <canvas id="fpsCanvas" width="960" height="540"></canvas>
+        <span class="bench-live" id="fpsLive">—</span>
+      </div>
+      <div class="bench-results">
+        <div class="stat"><div class="stat-k" data-i18n="bench.avg"></div><div class="stat-v" id="fpsAvg">—</div></div>
+        <div class="stat"><div class="stat-k" data-i18n="bench.min"></div><div class="stat-v" id="fpsMin">—</div></div>
+        <div class="stat"><div class="stat-k" data-i18n="bench.max"></div><div class="stat-v" id="fpsMax">—</div></div>
+      </div>
+      <canvas class="spark hidden" id="fpsSpark" width="1200" height="92"></canvas>
+      <div class="row"><button class="btn btn-primary" id="fpsRun" type="button" data-i18n="bench.run"></button></div>
+    </div>
+
+    <div class="card bench-card">
+      <h2 data-i18n="bench.refresh"></h2>
+      <p data-i18n="bench.refreshDesc"></p>
+      <div class="stat-v" id="refVal">—</div>
+      <div class="stat-s" id="refSub"></div>
+      <div class="row"><button class="btn btn-secondary" id="refBtn" type="button" data-i18n="bench.measure"></button></div>
+    </div>
+  </div>
+
+  <div class="card score-card" id="scoreCard">
+    <div class="score-head">
+      <div>
+        <h2 data-i18n="score.title"></h2>
+        <p data-i18n="score.sub"></p>
+      </div>
+      <button class="btn btn-primary" id="scoreRun" type="button" data-i18n="score.run"></button>
+    </div>
+    <div class="score-grid">
+      <div class="score-hero" id="scoreHero">
+        <div class="score-total-k" data-i18n="score.total"></div>
+        <div class="score-num" id="scoreTotal">—</div>
+        <div class="score-grade" id="scoreGrade"></div>
+        <div class="score-ticks" id="scoreTicks">
+          <span data-i18n="score.tier0"></span>
+          <span data-i18n="score.tier1"></span>
+          <span data-i18n="score.tier2"></span>
+          <span data-i18n="score.tier3"></span>
+        </div>
+      </div>
+      <div class="score-parts">
+        <div class="score-part" style="--rgb:10,132,255">
+          <div class="score-part-head"><span data-i18n="score.cpu"></span><b id="scoreCpu">—</b></div>
+          <div class="score-track"><i id="scoreCpuBar"></i></div>
+          <div class="score-part-s" data-i18n="score.cpuSub"></div>
+        </div>
+        <div class="score-part" style="--rgb:88,86,214">
+          <div class="score-part-head"><span data-i18n="score.gpu"></span><b id="scoreGpu">—</b></div>
+          <div class="score-track"><i id="scoreGpuBar"></i></div>
+          <div class="score-part-s" data-i18n="score.gpuSub"></div>
+        </div>
+      </div>
+    </div>
+    <div class="score-history hidden" id="scoreHistory"></div>
+    <p class="tip" data-i18n="score.tip"></p>
+  </div>
+
+  <div class="card gpu-card">
+    <h2 data-i18n="bench.gpu"></h2>
+    <div class="gpu-list" id="gpuList"></div>
+  </div>
+  <p class="tip" data-i18n="bench.tip"></p>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/device.js?v=20261225l"></script>
+<script src="assets/js/bench.js?v=20261225l"></script>
+</body>
+</html>

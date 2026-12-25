@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speaker &amp; microphone test · cpuzz.com</title>
+<meta name="description" content="Free online speaker and microphone test. Run a frequency sweep to check your speakers and watch a live microphone level meter — everything stays on your device.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="Speaker &amp; microphone test · cpuzz.com">
+<meta property="og:description" content="Free online speaker and microphone test. Run a frequency sweep to check your speakers and watch a live microphone level meter — everything stays on your device.">
+<meta property="og:url" content="https://cpuzz.com/audio">
+<meta property="og:image" content="https://cpuzz.com/assets/og-audio.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — speaker & mic test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Speaker &amp; microphone test · cpuzz.com">
+<meta name="twitter:description" content="Free online speaker and microphone test. Run a frequency sweep to check your speakers and watch a live microphone level meter — everything stays on your device.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-audio.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/audio">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="audio">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.audio.name"></h1>
+        <p class="page-sub" data-i18n="audio.sub"></p>
+      </div>
+      <span class="pill" data-status="audio"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="audio.howto"></span></p>
+
+  <div class="audio-grid">
+    <div class="card audio-card">
+      <h2 data-i18n="audio.speaker"></h2>
+      <p data-i18n="audio.speakerDesc"></p>
+      <div class="freq-big" id="freqBig">1.00<span>kHz</span></div>
+      <input class="freq-slider" id="freqSlider" type="range" min="0" max="1000" value="566" aria-label="Frequency">
+      <div class="level-row">
+        <span class="ch-label" data-i18n="audio.volume"></span>
+        <span class="vol-val" id="volVal">35%</span>
+      </div>
+      <input class="freq-slider" id="volSlider" type="range" min="0" max="100" value="35" aria-label="Volume">
+      <div class="ch-row" role="group" aria-label="Channel">
+        <span class="ch-label" data-i18n="audio.channel"></span>
+        <button class="chip ch-btn" type="button" data-channel="-1" data-i18n="audio.chLeft"></button>
+        <button class="chip ch-btn" type="button" data-channel="1" data-i18n="audio.chRight"></button>
+        <button class="chip ch-btn on" type="button" data-channel="0" data-i18n="audio.chBoth"></button>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" id="playBtn" type="button" data-i18n="audio.play"></button>
+        <button class="btn btn-secondary" id="sweepBtn" type="button" data-i18n="audio.sweep"></button>
+      </div>
+      <div class="row">
+        <button class="chip" type="button" data-setfreq="100">100 Hz</button>
+        <button class="chip" type="button" data-setfreq="440">440 Hz</button>
+        <button class="chip" type="button" data-setfreq="1000">1 kHz</button>
+        <button class="chip" type="button" data-setfreq="10000">10 kHz</button>
+        <button class="chip" type="button" data-setfreq="16000">16 kHz</button>
+      </div>
+    </div>
+
+    <div class="card audio-card">
+      <h2 data-i18n="audio.mic"></h2>
+      <p data-i18n="audio.micDesc"></p>
+      <div class="level-row">
+        <span class="muted small" data-i18n="audio.level"></span>
+        <span class="level-val" id="levelVal">0%</span>
+      </div>
+      <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="rec-row">
+        <button class="btn btn-primary" id="micBtn" type="button" data-i18n="audio.grant"></button>
+        <button class="btn btn-secondary" id="recBtn" type="button" data-i18n="audio.record" disabled></button>
+        <button class="btn btn-soft" id="playRecBtn" type="button" data-i18n="audio.playRec" disabled></button>
+      </div>
+      <audio id="recAudio" controls class="hidden"></audio>
+      <p class="audio-msg" id="micMsg"></p>
+    </div>
+  </div>
+  <p class="tip" data-i18n="audio.tip"></p>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/audio.js?v=20261225l"></script>
+</body>
+</html>

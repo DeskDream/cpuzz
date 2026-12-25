@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camera test — local preview · cpuzz.com</title>
+<meta name="description" content="Free online camera test. Preview your webcam or phone camera locally to check for blur, dark spots and focus — nothing is uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="Camera test — local preview · cpuzz.com">
+<meta property="og:description" content="Free online camera test. Preview your webcam or phone camera locally to check for blur, dark spots and focus — nothing is uploaded.">
+<meta property="og:url" content="https://cpuzz.com/camera">
+<meta property="og:image" content="https://cpuzz.com/assets/og-camera.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — camera test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Camera test — local preview · cpuzz.com">
+<meta name="twitter:description" content="Free online camera test. Preview your webcam or phone camera locally to check for blur, dark spots and focus — nothing is uploaded.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-camera.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/camera">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="camera">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.camera.name"></h1>
+        <p class="page-sub" data-i18n="camera.sub"></p>
+      </div>
+      <span class="pill" data-status="camera"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="camera.howto"></span></p>
+
+  <div class="cam-stage" id="camStage">
+    <span class="pill live cam-badge" data-i18n="camera.live"></span>
+    <video id="camVideo" playsinline autoplay muted></video>
+    <div class="cam-placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.2-2h7l1.2 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>
+      <span data-i18n="camera.start"></span>
+    </div>
+  </div>
+
+  <div class="cam-controls">
+    <button class="btn btn-primary" id="camStart" type="button" data-i18n="camera.start"></button>
+    <button class="btn btn-secondary hidden" id="camSwitch" type="button" data-i18n="camera.switch"></button>
+    <span class="cam-res"><span data-i18n="camera.res"></span> <b id="camRes">—</b></span>
+  </div>
+  <p class="audio-msg" id="camMsg"></p>
+  <p class="tip" data-i18n="camera.tip"></p>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/camera.js?v=20261225l"></script>
+</body>
+</html>

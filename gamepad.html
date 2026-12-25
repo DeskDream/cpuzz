@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gamepad test · cpuzz.com</title>
+<meta name="description" content="Free browser gamepad test: every button, trigger, both sticks, drift detection and rumble. Runs locally.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="Gamepad test · cpuzz.com">
+<meta property="og:description" content="Free browser gamepad test: every button, trigger, both sticks, drift detection and rumble. Runs locally.">
+<meta property="og:url" content="https://cpuzz.com/gamepad">
+<meta property="og:image" content="https://cpuzz.com/assets/og-gamepad.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — gamepad test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gamepad test · cpuzz.com">
+<meta name="twitter:description" content="Free browser gamepad test: every button, trigger, both sticks, drift detection and rumble. Runs locally.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-gamepad.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/gamepad">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="gamepad">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.gamepad.name"></h1>
+        <p class="page-sub" data-i18n="gamepad.sub"></p>
+      </div>
+      <span class="pill" data-status="gamepad"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="gamepad.howto"></span></p>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-k" data-i18n="gamepad.kButtons"></div><div class="stat-v" id="gpButtons">—</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="gamepad.kSim"></div><div class="stat-v" id="gpSim">—</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="gamepad.kAxes"></div><div class="stat-v" id="gpAxes">—</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="gamepad.kSticks"></div><div class="stat-v small" id="gpCenter">—</div></div>
+  </div>
+
+  <div class="gp-grid">
+    <div class="card gp-card">
+      <div class="gp-head">
+        <h2 data-i18n="gamepad.live"></h2>
+        <span class="gp-name" id="gpName">—</span>
+      </div>
+      <div class="gp-stage" id="gpStage">
+        <div class="gp-empty" id="gpEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12a4 4 0 0 1 4 4v2.5a3 3 0 0 1-5.2 2L15 15H9l-1.8 1.5A3 3 0 0 1 2 14.5V12a4 4 0 0 1 4-4Z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.8" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12.8" r=".9" fill="currentColor" stroke="none"/></svg>
+          <p data-i18n="gamepad.empty"></p>
+        </div>
+        <div class="gp-live hidden" id="gpLive">
+          <div class="gp-buttons" id="gpButtonsRow"></div>
+          <div class="gp-sticks">
+            <div class="gp-stick">
+              <div class="gp-stick-pad"><span class="gp-stick-zone"></span><i class="gp-stick-dot" id="gpDotL"></i></div>
+              <span class="gp-stick-k" data-i18n="gamepad.leftStick"></span>
+            </div>
+            <div class="gp-stick">
+              <div class="gp-stick-pad"><span class="gp-stick-zone"></span><i class="gp-stick-dot" id="gpDotR"></i></div>
+              <span class="gp-stick-k" data-i18n="gamepad.rightStick"></span>
+            </div>
+            <div class="gp-trigs" id="gpTrigs">
+              <div class="gp-trig"><span class="gp-trig-k">LT</span><div class="meter"><div class="meter-fill" id="gpLtBar"></div></div><span class="gp-trig-v" id="gpLtV">0%</span></div>
+              <div class="gp-trig"><span class="gp-trig-k">RT</span><div class="meter"><div class="meter-fill" id="gpRtBar"></div></div><span class="gp-trig-v" id="gpRtV">0%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" id="gpRumble" type="button" disabled data-i18n="gamepad.rumble"></button>
+        <button class="btn btn-secondary btn-sm" id="gpReset" type="button" data-i18n="gamepad.reset"></button>
+      </div>
+      <p class="tip" data-i18n="gamepad.tip"></p>
+    </div>
+
+    <div class="card gp-card">
+      <h2 data-i18n="gamepad.how"></h2>
+      <div class="check-list gp-checks">
+        <div class="check-item">
+          <div class="check-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></div>
+          <div><h3 data-i18n="gamepad.how.buttons.t"></h3><p data-i18n="gamepad.how.buttons.d"></p></div>
+        </div>
+        <div class="check-item">
+          <div class="check-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></div>
+          <div><h3 data-i18n="gamepad.how.sticks.t"></h3><p data-i18n="gamepad.how.sticks.d"></p></div>
+        </div>
+        <div class="check-item">
+          <div class="check-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="5" width="8" height="14" rx="2.5"/><path d="M4 9v6M2 11v2M20 9v6M22 11v2"/></svg></div>
+          <div><h3 data-i18n="gamepad.how.rumble.t"></h3><p data-i18n="gamepad.how.rumble.d"></p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/gamepad.js?v=20261225l"></script>
+</body>
+</html>

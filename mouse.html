@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mouse test — double click, scroll, polling rate · cpuzz.com</title>
+<meta name="description" content="Free online mouse test: check every button, spot double-click glitches, test scrolling, dragging and estimate your polling rate. Runs locally in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="Mouse test — double click, scroll, polling rate · cpuzz.com">
+<meta property="og:description" content="Free online mouse test: check every button, spot double-click glitches, test scrolling, dragging and estimate your polling rate. Runs locally in your browser.">
+<meta property="og:url" content="https://cpuzz.com/mouse">
+<meta property="og:image" content="https://cpuzz.com/assets/og-mouse.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — mouse test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mouse test — double click, scroll, polling rate · cpuzz.com">
+<meta name="twitter:description" content="Free online mouse test: check every button, spot double-click glitches, test scrolling, dragging and estimate your polling rate. Runs locally in your browser.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-mouse.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/mouse">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="mouse">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.mouse.name"></h1>
+        <p class="page-sub" data-i18n="mouse.sub"></p>
+      </div>
+      <span class="pill" data-status="mouse"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="mouse.howto"></span></p>
+
+  <div class="mouse-pad" id="pad">
+    <div class="pad-hint" data-i18n="mouse.padHint"></div>
+    <div class="drag-puck" id="puck" title="Drag test">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+    </div>
+  </div>
+
+  <div class="stats mouse-stats">
+    <div class="stat"><div class="stat-k" data-i18n="mouse.left"></div><div class="stat-v" id="mLeft">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.right"></div><div class="stat-v" id="mRight">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.middle"></div><div class="stat-v" id="mMiddle">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.side"></div><div class="stat-v" id="mSide">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.double"></div><div class="stat-v" id="mDouble">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.interval"></div><div class="stat-v small" id="mInterval">—</div></div>
+    <div class="stat wide"><div class="stat-k" data-i18n="mouse.polling"></div><div class="stat-v" id="mPoll">—</div><div class="stat-s" data-i18n="mouse.pollingHint"></div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.scrollV"></div><div class="stat-v" id="mScrollV">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="mouse.scrollH"></div><div class="stat-v" id="mScrollH">0</div></div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <button class="btn btn-soft btn-sm" id="mReset" type="button" data-i18n="mouse.reset"></button>
+    <span class="muted small" id="mDragHint" data-i18n="mouse.dragHint"></span>
+  </div>
+  <p class="tip coarse-only" data-i18n="mouse.touchNote"></p>
+  <p class="tip" data-i18n="mouse.tip"></p>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/mouse.js?v=20261225l"></script>
+</body>
+</html>

@@ -1,65 +1,290 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPUzz · 硬件天梯榜 — CPU / 主板 / 显卡 / 内存 / 硬盘 / 算力 / AI 模型</title>
-<meta name="description" content="CPUzz 提供硬件天梯榜系列：CPU、主板、显卡、内存、硬盘（SSD / 机械）、算力与 AI 模型性能排行与对比，附分类性能工具精选。">
-<meta name="keywords" content="天梯图,硬件天梯榜,CPU天梯,显卡天梯,跑分,二手硬件,验机,本地部署大模型,显存计算">
-<meta name="theme-color" content="#2563eb">
-<link rel="canonical" href="https://cpuzz.com/">
-<!-- 社交分享卡片 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cpuzz.com — free online device checkup</title>
+<meta name="description" content="Free, open-source device checkup that runs in your browser. Test your screen, keyboard, mouse, touch, speakers, microphone, camera and graphics. Nothing is uploaded.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="CPUzz">
-<meta property="og:title" content="CPUzz · 硬件天梯榜 — 硬件天梯 / 验机清单 / 性能工具">
-<meta property="og:description" content="CPU、主板、显卡、内存、硬盘、算力、AI 模型性能排行与对比；二手验机清单、显存部署计算器、性能工具库。">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="cpuzz.com — free online device checkup">
+<meta property="og:description" content="Free, open-source device checkup that runs in your browser. Test your screen, keyboard, mouse, touch, speakers, microphone, camera and graphics. Nothing is uploaded.">
 <meta property="og:url" content="https://cpuzz.com/">
-<meta property="og:image" content="https://cpuzz.com/assets/og-cover.png">
+<meta property="og:image" content="https://cpuzz.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — free browser device checkup">
 <meta name="twitter:card" content="summary_large_image">
-<!-- PWA -->
-<link rel="manifest" href="manifest.json">
+<meta name="twitter:title" content="cpuzz.com — free online device checkup">
+<meta name="twitter:description" content="Free, open-source device checkup that runs in your browser. Test your screen, keyboard, mouse, touch, speakers, microphone, camera and graphics. Nothing is uploaded.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=20261123i">
-<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
 </head>
-<body>
-<header class="header">
-  <div class="container header-inner">
-    <a class="logo" href="#/"><img class="logo-icon" src="assets/logo.svg" alt="CPUzz logo">CPUzz</a>
-    <nav class="header-nav" id="mainNav" aria-label="榜单导航"></nav>
-  </div>
-</header>
-
-<main id="app" class="container"></main>
-
-<noscript>
-  <div class="container noscript-box">
-    <h2>CPUzz · 硬件天梯榜</h2>
-    <p>本站需要启用 JavaScript。核心内容：硬件天梯榜 — AI 模型（竞技场 Elo / 多模态）、CPU、主板、显卡、内存、硬盘（SSD 与机械盘）、算力；配套二手验机清单、显存部署计算器与性能工具库。</p>
-  </div>
-</noscript>
-
-<footer class="footer">
-  <div class="container">
-    <div class="footer-top">
-      <a class="footer-brand" href="#/"><img src="assets/logo.svg" alt="CPUzz logo">CPUzz<span class="footer-slogan">硬件天梯榜 · 数据驱动选购</span></a>
-      <nav class="footer-nav" aria-label="页脚导航">
-        <a href="#/about">关于 / 免责</a>
-        <a href="#/checks">验机指南</a>
-        <a href="#/calc">显存计算器</a>
-        <a href="#/build">模拟装机</a>
-        <a href="#/tools">性能工具</a>
-      </nav>
+<body data-page="home">
+<main class="page">
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow" data-i18n="hero.eyebrow"></div>
+        <h1 class="hero-title" data-i18n-html="hero.title"></h1>
+        <p class="hero-sub" data-i18n="hero.sub"></p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" id="heroCta" href="screen.html?guide=1" data-i18n="hero.cta"></a>
+          <a class="btn btn-secondary btn-lg" href="#device" data-i18n="hero.cta2"></a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-tile art-a">
+          <div class="art-a-top"><img src="assets/favicon.svg" alt=""><span class="art-chip">MIT</span></div>
+          <div>
+            <div class="art-a-num">8</div>
+            <div class="art-a-label" data-i18n="art.tests"></div>
+          </div>
+          <div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="art-tile art-b">
+          <div class="art-dots"><span style="background:#ff453a"></span><span style="background:#34c759"></span><span style="background:#0a84ff"></span><span style="background:#ffcc00"></span></div>
+          <div class="art-b-num">100%</div>
+          <div class="art-b-sub" data-i18n="art.private"></div>
+        </div>
+        <div class="art-tile art-c">
+          <svg class="art-wave" viewBox="0 0 140 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 20h8M18 14v12M26 9v22M34 16v8M42 5v30M50 13v14M58 8v24M66 17v6M74 11v18M82 6v28M90 15v10M98 10v20M106 16v8M114 7v26M122 13v14M130 18v4"/></svg>
+          <div class="art-c-label" data-i18n="art.more"></div>
+        </div>
+      </div>
+      <p class="hero-figcap" data-i18n="hero.figcap"></p>
     </div>
-    <p class="footer-legal">CPU 与显卡分值自动同步自 PassMark 实时榜单（详见各榜单页同步日期）；主板 / 内存 / 硬盘 / 算力为公开资料整理的参考值 · 仅供相对比较，不代表官方跑分 · 购买决策请以实测与官方数据为准</p>
+  </section>
+
+  <section class="section" id="device">
+    <div class="section-head">
+      <div><h2 data-i18n="sys.title"></h2><p data-i18n="sys.sub"></p></div>
+      <button class="btn btn-soft btn-sm" id="redetect" type="button" data-i18n="sys.redetect"></button>
+    </div>
+    <div class="sys-card"><div class="sys-grid" id="sysGrid"></div></div>
+  </section>
+
+  <section class="section" id="tests">
+    <div class="section-head">
+      <div><h2 data-i18n="tests.title"></h2><p data-i18n="tests.sub"></p></div>
+      <button class="btn btn-soft btn-sm hidden" id="continueCheck" type="button"></button>
+    </div>
+    <div class="tests-grid">
+      <a class="test-card" href="screen.html" style="--tint:rgba(175,82,222,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#af52de;--c2:#5856d6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 20.5h7M12 17v3.5"/></svg></div>
+          <span class="test-idx">01</span>
+          <span class="pill" data-status="screen"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.screen.name"></h3>
+        <p class="test-desc" data-i18n="test.screen.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="keyboard.html" style="--tint:rgba(10,132,255,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#0a84ff;--c2:#32ade6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <span class="test-idx">02</span>
+          <span class="pill" data-status="keyboard"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.keyboard.name"></h3>
+        <p class="test-desc" data-i18n="test.keyboard.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="mouse.html" style="--tint:rgba(48,176,199,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#30b0c7;--c2:#32ade6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="5.5"/><path d="M12 2.5v7M6.5 9.5h11"/></svg></div>
+          <span class="test-idx">03</span>
+          <span class="pill" data-status="mouse"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.mouse.name"></h3>
+        <p class="test-desc" data-i18n="test.mouse.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="touch.html" style="--tint:rgba(255,55,95,.20)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#ff375f;--c2:#ff9500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2"/></svg></div>
+          <span class="test-idx">04</span>
+          <span class="pill" data-status="touch"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.touch.name"></h3>
+        <p class="test-desc" data-i18n="test.touch.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="gamepad.html" style="--tint:rgba(50,173,230,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#32ade6;--c2:#5856d6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12a4 4 0 0 1 4 4v2.5a3 3 0 0 1-5.2 2L15 15H9l-1.8 1.5A3 3 0 0 1 2 14.5V12a4 4 0 0 1 4-4Z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.8" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12.8" r=".9" fill="currentColor" stroke="none"/></svg></div>
+          <span class="test-idx">05</span>
+          <span class="pill" data-status="gamepad"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.gamepad.name"></h3>
+        <p class="test-desc" data-i18n="test.gamepad.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="audio.html" style="--tint:rgba(255,149,0,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#ff9500;--c2:#ff375f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div>
+          <span class="test-idx">06</span>
+          <span class="pill" data-status="audio"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.audio.name"></h3>
+        <p class="test-desc" data-i18n="test.audio.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="camera.html" style="--tint:rgba(52,199,89,.20)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#34c759;--c2:#30b0c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.2-2h7l1.2 2h1.8A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg></div>
+          <span class="test-idx">07</span>
+          <span class="pill" data-status="camera"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.camera.name"></h3>
+        <p class="test-desc" data-i18n="test.camera.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="test-card" href="bench.html" style="--tint:rgba(88,86,214,.22)">
+        <div class="test-top">
+          <div class="test-icon" style="--c1:#5856d6;--c2:#0a84ff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l4-4"/><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none"/></svg></div>
+          <span class="test-idx">08</span>
+          <span class="pill" data-status="bench"></span>
+        </div>
+        <h3 class="test-name" data-i18n="test.bench.name"></h3>
+        <p class="test-desc" data-i18n="test.bench.desc"></p>
+        <div class="test-foot"><span class="test-result"></span><span class="test-arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" id="report">
+    <div class="section-head">
+      <div><h2 data-i18n="report.title"></h2><p data-i18n="report.sub"></p></div>
+    </div>
+    <div class="card report-grid">
+      <div class="report-preview" id="reportPreview">
+        <div class="report-empty">
+          <div class="report-ghost" aria-hidden="true">
+            <div class="rg-top"><i></i><b></b></div>
+            <div class="rg-title"></div>
+            <div class="rg-sub"></div>
+            <div class="rg-tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="rg-rows"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="report-body">
+        <p class="report-note" id="reportNote" data-i18n="report.hint"></p>
+        <p class="report-delta hidden" id="reportDelta"></p>
+        <div class="row">
+          <button class="btn btn-primary" id="genReport" type="button" data-i18n="report.generate"></button>
+        </div>
+        <div class="row hidden" id="reportActions">
+          <button class="btn btn-secondary btn-sm" id="dlReport" type="button" data-i18n="report.download"></button>
+          <button class="btn btn-secondary btn-sm" id="copyReport" type="button" data-i18n="report.copy"></button>
+          <button class="btn btn-secondary btn-sm" id="copyText" type="button" data-i18n="report.copyText"></button>
+          <button class="btn btn-secondary btn-sm" id="shareReport" type="button" data-i18n="report.share"></button>
+          <button class="btn btn-secondary btn-sm" id="recheckReport" type="button" data-i18n="report.recheck"></button>
+        </div>
+        <div class="recheck-box hidden" id="recheckBox">
+          <p class="recheck-note" data-i18n="report.recheckConfirm"></p>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="recheckCancel" type="button" data-i18n="report.recheckCancel"></button>
+            <button class="btn btn-primary btn-sm" id="recheckGo" type="button" data-i18n="report.recheckGo"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="privacy-band">
+      <div class="privacy-lead">
+        <div class="privacy-head"><div class="privacy-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg></div><h3 data-i18n="privacy.title"></h3></div>
+        <p data-i18n="privacy.body"></p>
+      </div>
+      <div class="privacy-grid">
+        <div class="privacy-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M6.5 7.5h.01M6.5 16.5h.01M4 20L20 4"/></svg><span data-i18n="privacy.c1"></span></div>
+        <div class="privacy-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M12 20V5M19 20v-6"/><path d="M4 20L20 4"/></svg><span data-i18n="privacy.c2"></span></div>
+        <div class="privacy-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.4-2.9 7.8-7 9.5-4.1-1.7-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.3 10"/></svg><span data-i18n="privacy.c3"></span></div>
+        <div class="privacy-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8L4 12l4.5 4M15.5 8L20 12l-4.5 4M13.5 5.5l-3 13"/></svg><span data-i18n="privacy.c4"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="report-lightbox" id="reportLightbox" hidden>
+  <div class="rl-backdrop" data-rl-close></div>
+  <img class="rl-img" id="reportLightImg" alt="">
+  <button class="rl-close" id="reportLightClose" type="button" data-i18n-aria="common.close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<div class="share-modal" id="shareModal" hidden>
+  <div class="share-backdrop" data-share-close></div>
+  <div class="share-sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="share-grab" aria-hidden="true"></div>
+    <div id="shareApps">
+      <div class="share-head">
+        <h3 id="shareTitle" data-i18n="share.title"></h3>
+        <button class="share-round" type="button" data-share-close data-i18n-aria="common.close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="share-preview">
+        <img class="share-thumb" id="shareThumb" alt="">
+        <div class="share-meta">
+          <div class="share-meta-title">cpuzz · <span data-i18n="report.cardTitle"></span></div>
+          <div class="share-meta-sub" id="shareMetaSub"></div>
+        </div>
+      </div>
+      <div class="share-img-actions">
+        <button class="share-img-btn is-primary" type="button" data-share-image hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.image"></span></button>
+        <button class="share-img-btn" type="button" data-share-copy-image><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><span data-i18n="share.copyImage"></span></button>
+        <button class="share-img-btn" type="button" data-share-save-image><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/></svg><span data-i18n="share.saveImage"></span></button>
+      </div>
+      <div class="share-sec" data-i18n="share.toApps"></div>
+      <div class="share-grid">
+        <button class="sh-item" type="button" data-share="wechat"><span class="sh-icon sh-wechat"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M9.4 4.3C5.8 4.3 3 6.7 3 9.7c0 1.7.9 3.2 2.4 4.2l-.6 2.2 2.4-1.2c.7.2 1.5.3 2.2.3.3 0 .6 0 .9-.1-.2-.6-.3-1.2-.3-1.8 0-3 2.9-5.4 6.4-5.4.3 0 .6 0 .9.1C17.8 6.1 14 4.3 9.4 4.3Z"/><circle cx="7" cy="8.3" r="1" fill="#07c160"/><circle cx="11.4" cy="8.3" r="1" fill="#07c160"/><path fill="#fff" d="M21.3 13.5c0-2.4-2.4-4.4-5.3-4.4s-5.3 2-5.3 4.4 2.4 4.4 5.3 4.4c.6 0 1.2-.1 1.8-.3l2 1-.5-1.8c1.2-.9 2-2 2-3.3Z"/><circle cx="14.3" cy="13.3" r=".85" fill="#07c160"/><circle cx="17.7" cy="13.3" r=".85" fill="#07c160"/></svg></span><span class="sh-label" data-i18n="share.wechat"></span></button>
+        <button class="sh-item" type="button" data-share="weibo"><span class="sh-icon sh-weibo"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="10.6" cy="13.4" rx="7.4" ry="5.4" fill="#fff"/><ellipse cx="10.6" cy="13.6" rx="4.3" ry="3.3" fill="#e6162d"/><circle cx="10.2" cy="13.9" r="1.9" fill="#fff"/><circle cx="9.7" cy="14.3" r=".8" fill="#e6162d"/><path fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" d="M16.6 4.6c2 .2 3.7 1.4 4.5 3.1M16 7.1c1.1.1 2 .6 2.6 1.5"/></svg></span><span class="sh-label" data-i18n="share.weibo"></span></button>
+        <button class="sh-item" type="button" data-share="qq"><span class="sh-icon sh-qq"><span class="sh-glyph">QQ</span></span><span class="sh-label">QQ</span></button>
+        <button class="sh-item" type="button" data-share="threads"><span class="sh-icon sh-threads"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.263 11.097c-.03-3.486-1.92-5.586-5.111-5.586-2.13 0-3.922.963-4.863 2.499l2.062 1.438c.535-.843 1.272-1.543 2.628-1.543 1.528 0 2.318.85 2.544 2.431a15 15 0 0 0-2.236-.173c-4.125 0-6.068 1.867-6.068 4.336s1.943 3.99 4.804 3.99c3.139 0 5.013-2.115 5.781-4.735.798.361 1.348 1.204 1.348 2.47 0 3.387-3.907 5.232-7.22 5.232-4.885 0-8.077-3.207-8.077-8.424 0-6.392 4.223-10.487 9.9-10.487 3.808 0 5.69 1.671 6.97 3.914l2.108-1.475C21.44 2.078 18.331 0 13.663 0 6.227 0 1.168 5.277 1.168 12.934c0 7 4.953 11.066 10.856 11.066 4.878 0 9.809-2.846 9.809-7.716 0-2.545-1.46-4.231-3.569-5.187m-6.33 4.855c-1.077 0-2.026-.512-2.026-1.453 0-1.483 1.822-1.934 3.606-1.934.678 0 1.34.045 1.927.173-.422 1.927-1.671 3.215-3.508 3.214Z"/></svg></span><span class="sh-label">Threads</span></button>
+        <button class="sh-item" type="button" data-share="x"><span class="sh-icon sh-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9zm-1.3 19.5h2L6.5 3.2H4.3z"/></svg></span><span class="sh-label">X</span></button>
+        <button class="sh-item" type="button" data-share="facebook"><span class="sh-icon sh-facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M13.8 21v-7.6h2.6l.4-3h-3V8.6c0-.9.2-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.3H8.4v3H11V21z"/></svg></span><span class="sh-label">Facebook</span></button>
+        <button class="sh-item" type="button" data-share="telegram"><span class="sh-icon sh-telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 4.2 2.8 11.5c-1 .4-1 1.4-.1 1.7l4.7 1.5 1.8 5.6c.2.7.8.8 1.3.4l2.5-2.3 4.9 3.6c.7.4 1.3.1 1.5-.7l3.1-15.5c.2-1-.4-1.6-1.2-1.3z"/></svg></span><span class="sh-label">Telegram</span></button>
+        <button class="sh-item" type="button" data-share="whatsapp"><span class="sh-icon sh-whatsapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.4M12 21.8c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2 0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9 1.9 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.9 9.8m8.4-18.2C18.1 1.4 15.1 0 12 0 5.4 0 .1 5.3.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4z"/></svg></span><span class="sh-label">WhatsApp</span></button>
+        <button class="sh-item" type="button" data-share="reddit"><span class="sh-icon sh-reddit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="19.2" cy="6.2" r="1.8" fill="#fff"/><path fill="#fff" d="M12.4 4.2l.9 4.1h-.2c-2.6.1-4.9.9-6.5 2-.5-.4-1.1-.6-1.8-.6C3.4 9.7 2.4 10.7 2.4 12c0 .9.5 1.6 1.2 2-.1.4-.1.7-.1 1.1 0 3.1 3.8 5.6 8.5 5.6s8.5-2.5 8.5-5.6c0-.4 0-.7-.1-1.1.7-.4 1.2-1.1 1.2-2 0-1.3-1-2.3-2.4-2.3-.6 0-1.2.2-1.7.5l-3.1-2.5 1.2-2.1c.2-.3.5-.4.8-.3l1.8 1.2c0 .1-.1.3-.1.4 0 .8.6 1.4 1.4 1.4s1.4-.6 1.4-1.4-.6-1.4-1.4-1.4c-.5 0-.9.2-1.1.6l-2.1-1.3c-.6-.4-1.4-.2-1.8.4l-1.1 1.7z"/><circle cx="8.9" cy="13.3" r="1.5" fill="#ff4500"/><circle cx="15.1" cy="13.3" r="1.5" fill="#ff4500"/><path fill="none" stroke="#ff4500" stroke-width="1.3" stroke-linecap="round" d="M8.4 16.5c1 .9 2.3 1.3 3.6 1.3s2.6-.4 3.6-1.3"/></svg></span><span class="sh-label">Reddit</span></button>
+        <button class="sh-item" type="button" data-share="linkedin"><span class="sh-icon sh-linkedin"><span class="sh-glyph">in</span></span><span class="sh-label">LinkedIn</span></button>
+      </div>
+      <div class="share-foot">
+        <button class="share-link" id="shareCopyLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0L4.5 13.4a5 5 0 0 0 7.1 7.1L13 19.1"/></svg><span data-i18n="share.copyLink"></span></button>
+        <button class="share-link" id="shareNative" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.native"></span></button>
+      </div>
+    </div>
+    <div id="shareWechat" hidden>
+      <div class="share-head">
+        <button class="share-round" id="shareWechatBack" type="button" data-i18n-aria="share.back" aria-label="Back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button>
+        <h3 id="shareWechatTitle" data-i18n="share.wechatTitle"></h3>
+        <button class="share-round" type="button" data-share-close data-i18n-aria="common.close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="share-qr-wrap">
+        <div class="share-qr"><canvas id="shareQr" width="330" height="330" aria-hidden="true"></canvas></div>
+        <p class="share-qr-hint" data-i18n="share.wechatQr"></p>
+        <p class="share-qr-sub" data-i18n="share.wechatCopy"></p>
+      </div>
+      <div class="share-img-actions share-wx-actions">
+        <button class="share-img-btn is-primary" type="button" data-share-image hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.image"></span></button>
+        <button class="share-img-btn" type="button" data-share-copy-image><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><span data-i18n="share.copyImage"></span></button>
+        <button class="share-img-btn" type="button" data-share-save-image><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/></svg><span data-i18n="share.saveImage"></span></button>
+      </div>
+      <button class="share-link share-wx-link" id="shareWechatCopy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0L4.5 13.4a5 5 0 0 0 7.1 7.1L13 19.1"/></svg><span data-i18n="share.copyLink"></span></button>
+    </div>
   </div>
-</footer>
+</div>
 
-<div id="cmpTray" class="cmp-tray" hidden></div>
-
-  <script src="data.js?v=20261123i"></script>
-  <script src="checks.js"></script>
-  <script src="card.js"></script>
-  <script src="app.js?v=20261123i"></script>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/device.js?v=20261225l"></script>
+<script src="assets/js/report.js?v=20261225l"></script>
+<script src="assets/js/qr.js?v=20261225l"></script>
+<script src="assets/js/home.js?v=20261225l"></script>
 </body>
 </html>

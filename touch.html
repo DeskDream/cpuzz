@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multi-touch test · cpuzz.com</title>
+<meta name="description" content="Free online multi-touch tester for phones and tablets. Put many fingers on the pad and see every touch point tracked in real time.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cpuzz.com">
+<meta property="og:title" content="Multi-touch test · cpuzz.com">
+<meta property="og:description" content="Free online multi-touch tester for phones and tablets. Put many fingers on the pad and see every touch point tracked in real time.">
+<meta property="og:url" content="https://cpuzz.com/touch">
+<meta property="og:image" content="https://cpuzz.com/assets/og-touch.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="cpuzz.com — touch test">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Multi-touch test · cpuzz.com">
+<meta name="twitter:description" content="Free online multi-touch tester for phones and tablets. Put many fingers on the pad and see every touch point tracked in real time.">
+<meta name="twitter:image" content="https://cpuzz.com/assets/og-touch.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://cpuzz.com/touch">
+<link rel="stylesheet" href="assets/css/base.css?v=20261225l">
+<link rel="stylesheet" href="assets/css/pages.css?v=20261225l">
+</head>
+<body data-page="touch">
+<main class="page">
+  <div class="page-head">
+    <a class="back-link" href="index.html">← <span data-i18n="common.backHome"></span></a>
+    <div class="page-head-row">
+      <div>
+        <h1 class="page-title" data-i18n="test.touch.name"></h1>
+        <p class="page-sub" data-i18n="touch.sub"></p>
+      </div>
+      <span class="pill" data-status="touch"></span>
+    </div>
+  </div>
+
+  <p class="done-hint"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span data-i18n="touch.howto"></span></p>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-k" data-i18n="touch.active"></div><div class="stat-v" id="tActive">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="touch.max"></div><div class="stat-v" id="tMax">0</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="touch.gaps"></div><div class="stat-v" id="tGaps">0</div></div>
+  </div>
+
+  <div class="touch-pad" id="touchPad">
+    <canvas class="touch-trail" id="touchTrail"></canvas>
+    <div class="touch-hint" id="touchHint"></div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <button class="btn btn-soft btn-sm" id="tReset" type="button" data-i18n="touch.reset"></button>
+  </div>
+</main>
+<script src="assets/js/i18n.js?v=20261225l"></script>
+<script src="assets/js/common.js?v=20261225l"></script>
+<script src="assets/js/touch.js?v=20261225l"></script>
+</body>
+</html>
