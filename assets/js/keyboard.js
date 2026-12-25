@@ -173,6 +173,10 @@
   function onDown(e) {
     const target = e.target;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (document.body && !document.body.classList.contains('kb-live')) {
+      document.body.classList.add('kb-live');
+      updateFit();
+    }
     const modOnly = e.ctrlKey || e.metaKey || e.altKey;
     const specialAllow = /^F(5|11|12)$/.test(e.key);
     if (!modOnly && !specialAllow) e.preventDefault();
@@ -230,6 +234,7 @@
     const stage = document.querySelector('.kbd-stage');
     const btn = el('kbFit');
     if (!wrap || !stage || !btn) return;
+    if (!wrap.clientWidth || !stage.offsetWidth) return;
     const cs = getComputedStyle(wrap);
     const avail = wrap.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
     const baseW = stage.offsetWidth;
@@ -256,6 +261,7 @@
     buildLayout();
     renderStats();
     renderStatusPills();
+    if (window.CpStore.get('keyboard')) document.body.classList.add('kb-live');
     updateFit();
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);

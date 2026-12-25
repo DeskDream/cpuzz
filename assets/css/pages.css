@@ -998,3 +998,44 @@ html[data-theme="dark"] .sh-delta.warn { color: var(--accent-warm); }
   .bench-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* ============ device notes / capacity ============ */
+.device-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.device-note > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.device-note h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+.device-note p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.device-note p:only-child { margin-top: 0; }
+.kb-gate, .mouse-note { display: none; }
+html.touch-primary .kb-gate,
+html.touch-primary .mouse-note { display: flex; }
+html.touch-primary body[data-page="keyboard"]:not(.kb-live) .done-hint,
+html.touch-primary body[data-page="keyboard"]:not(.kb-live) .stats,
+html.touch-primary body[data-page="keyboard"]:not(.kb-live) .kbd-wrap,
+html.touch-primary body[data-page="keyboard"]:not(.kb-live) .kbd-foot { display: none; }
+html.touch-primary body[data-page="keyboard"].kb-live .kb-gate { display: none; }
+

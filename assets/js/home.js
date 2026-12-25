@@ -28,7 +28,7 @@
     const cta = $('#heroCta');
     const results = window.CpStore.all();
     const doneCount = TEST_KEYS.filter(k => !!results[k]).length;
-    const next = TEST_KEYS.find(k => !results[k]);
+    const next = TEST_KEYS.find(k => !results[k] && !(window.CpCap && window.CpCap.na(k)));
     const nextName = next ? t('nav.' + next) : '';
     if (cta) {
       if (!doneCount) {
@@ -174,11 +174,12 @@
       const key = el.getAttribute('data-status');
       const r = window.CpStore.get(key);
       const done = !!r;
-      el.className = 'pill' + (done ? ' done' : '');
-      el.textContent = t(done ? 'common.done' : 'common.todo');
+      const na = !done && window.CpCap && window.CpCap.na(key);
+      el.className = 'pill' + (done ? ' done' : (na ? ' na' : ''));
+      el.textContent = t(done ? 'common.done' : (na ? 'common.na' : 'common.todo'));
       const slot = el.closest('.test-card') && el.closest('.test-card').querySelector('.test-result');
       if (slot) {
-        const s = done && window.CpReport ? window.CpReport.summary(key, r) : '';
+        const s = done && window.CpReport ? window.CpReport.summary(key, r) : (na ? t(key === 'keyboard' ? 'test.needKbd' : 'test.needMouse') : '');
         slot.textContent = s || '';
         slot.classList.toggle('on', !!s);
       }

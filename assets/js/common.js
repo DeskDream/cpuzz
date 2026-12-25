@@ -23,6 +23,25 @@
     ['camera', 'camera.html', 'nav.camera', '52, 199, 89'],
     ['bench', 'bench.html', 'nav.bench', '88, 86, 214']
   ];
+
+  const CpCap = (() => {
+    let touchPrimary = false;
+    try {
+      touchPrimary = window.matchMedia('(pointer: coarse)').matches &&
+        window.matchMedia('(hover: none)').matches &&
+        !window.matchMedia('(any-pointer: fine)').matches;
+    } catch (e) {}
+    if (touchPrimary) document.documentElement.classList.add('touch-primary');
+    return {
+      touchPrimary,
+      na(key) {
+        if (key === 'keyboard' || key === 'mouse') return touchPrimary;
+        return false;
+      }
+    };
+  })();
+  window.CpCap = CpCap;
+
   const escA = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>';
@@ -214,7 +233,8 @@
     try { on = new URLSearchParams(location.search).get('guide') === '1'; } catch (e) {}
     if (!on) return;
     const page = document.body.getAttribute('data-page');
-    const idx = STEPS.findIndex(s => s[0] === page);
+    const steps = STEPS.filter(s => !CpCap.na(s[0]));
+    const idx = steps.findIndex(s => s[0] === page);
     if (idx < 0) return;
     document.body.classList.add('guide-on');
     const bar = document.createElement('div');
@@ -223,18 +243,18 @@
     document.body.appendChild(bar);
 
     function render() {
-      const cur = STEPS[idx];
+      const cur = steps[idx];
       const done = !!CpStore.get(cur[0]);
-      const last = idx === STEPS.length - 1;
-      const dots = STEPS.map((s, i) =>
+      const last = idx === steps.length - 1;
+      const dots = steps.map((s, i) =>
         '<a class="g-dot' + (i === idx ? ' active' : '') + (CpStore.get(s[0]) ? ' done' : '') + '" href="' + s[1] + '?guide=1" style="--rgb:' + s[3] + '" title="' + escA(t(s[2])) + '" aria-label="' + escA(t(s[2])) + '"></a>'
       ).join('');
       bar.classList.toggle('is-done', done);
       bar.innerHTML =
-        (idx > 0 ? '<a class="icon-btn g-prev" href="' + STEPS[idx - 1][1] + '?guide=1" aria-label="' + escA(t('guide.prev')) + '" title="' + escA(t('guide.prev')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></a>' : '') +
-        '<span class="g-info">' + t('guide.step') + ' <b>' + (idx + 1) + ' / ' + STEPS.length + '</b>' + (done ? '<em>' + t('common.done') + '</em>' : '') + '</span>' +
+        (idx > 0 ? '<a class="icon-btn g-prev" href="' + steps[idx - 1][1] + '?guide=1" aria-label="' + escA(t('guide.prev')) + '" title="' + escA(t('guide.prev')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></a>' : '') +
+        '<span class="g-info">' + t('guide.step') + ' <b>' + (idx + 1) + ' / ' + steps.length + '</b>' + (done ? '<em>' + t('common.done') + '</em>' : '') + '</span>' +
         '<span class="g-dots">' + dots + '</span>' +
-        '<a class="btn btn-primary g-next" href="' + (last ? 'index.html?report=1' : STEPS[idx + 1][1] + '?guide=1') + '">' + (last ? t('guide.finish') : t('guide.next')) + '</a>';
+        '<a class="btn btn-primary g-next" href="' + (last ? 'index.html?report=1' : steps[idx + 1][1] + '?guide=1') + '">' + (last ? t('guide.finish') : t('guide.next')) + '</a>';
     }
 
     render();

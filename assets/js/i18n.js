@@ -4,6 +4,7 @@
       'nav.home': 'Checkup', 'nav.screen': 'Screen', 'nav.keyboard': 'Keyboard', 'nav.mouse': 'Mouse',
       'nav.touch': 'Touch', 'nav.gamepad': 'Gamepad', 'nav.audio': 'Audio', 'nav.camera': 'Camera', 'nav.bench': 'Performance',
       'common.theme': 'Toggle theme', 'common.lang': 'Switch language', 'common.done': 'Tested', 'common.todo': 'Not tested',
+      'common.na': 'Not applicable',
       'common.reset': 'Reset', 'common.copy': 'Copy', 'common.copied': 'Copied', 'common.download': 'Download PNG',
       'common.share': 'Share', 'common.open': 'Open test', 'common.backHome': 'All tests', 'common.saved': 'Result saved to your checkup',
       'common.updated': 'New version ready · tap to refresh',
@@ -63,6 +64,9 @@
 
       'screen.hintTouch': 'Tap to move, swipe left or right. Tap Exit to finish.',
       'keyboard.touchNote': 'This test needs a physical keyboard. Connect one via Bluetooth or open this page on a computer.',
+      'keyboard.gateTitle': 'No physical keyboard detected',
+      'test.needKbd': 'Needs a physical keyboard',
+      'test.needMouse': 'Needs a physical mouse',
       'mouse.touchNote': 'On a touch screen you can tap the pad and drag the puck. Right, middle, side buttons and polling rate need a physical mouse.',
 
       'privacy.title': 'Private by design', 'privacy.body': 'Every check runs on this device. We have no server, no analytics and no uploads — what happens on your device stays on your device.',
@@ -196,6 +200,7 @@
       'nav.home': '体检台', 'nav.screen': '屏幕', 'nav.keyboard': '键盘', 'nav.mouse': '鼠标',
       'nav.touch': '触控', 'nav.gamepad': '手柄', 'nav.audio': '音频', 'nav.camera': '摄像头', 'nav.bench': '性能',
       'common.theme': '切换主题', 'common.lang': '切换语言', 'common.done': '已测', 'common.todo': '未测',
+      'common.na': '不适用',
       'common.reset': '重置', 'common.copy': '复制', 'common.copied': '已复制', 'common.download': '下载 PNG',
       'common.share': '分享', 'common.open': '打开测试', 'common.backHome': '全部测试', 'common.saved': '结果已写入体检单',
       'common.updated': '发现新版本 · 点击刷新',
@@ -255,6 +260,9 @@
 
       'screen.hintTouch': '点击切换，左右滑动翻页。点“退出”结束。',
       'keyboard.touchNote': '此测试需要实体键盘。请通过蓝牙连接键盘，或在电脑上打开本页。',
+      'keyboard.gateTitle': '未检测到实体键盘',
+      'test.needKbd': '需实体键盘',
+      'test.needMouse': '需实体鼠标',
       'mouse.touchNote': '在触摸屏上可以点按测试区并拖动圆钮。右键、中键、侧键和回报率需要实体鼠标。',
 
       'privacy.title': '隐私优先', 'privacy.body': '所有检测都在本机完成。我们没有服务器、没有统计脚本、不上传任何数据——数据留在你的设备上。',
@@ -388,6 +396,7 @@
       'nav.home': '健檢台', 'nav.screen': '螢幕', 'nav.keyboard': '鍵盤', 'nav.mouse': '滑鼠',
       'nav.touch': '觸控', 'nav.gamepad': '手把', 'nav.audio': '音訊', 'nav.camera': '相機', 'nav.bench': '效能',
       'common.theme': '切換主題', 'common.lang': '切換語言', 'common.done': '已測', 'common.todo': '未測',
+      'common.na': '不適用',
       'common.reset': '重設', 'common.copy': '複製', 'common.copied': '已複製', 'common.download': '下載 PNG',
       'common.share': '分享', 'common.open': '開啟測試', 'common.backHome': '全部測試', 'common.saved': '結果已寫入健檢單',
       'common.updated': '發現新版本 · 點按重新整理',
@@ -447,6 +456,9 @@
 
       'screen.hintTouch': '點擊切換，左右滑動翻頁。點「退出」結束。',
       'keyboard.touchNote': '此測試需要實體鍵盤。請透過藍牙連接鍵盤，或在電腦上開啟本頁。',
+      'keyboard.gateTitle': '未偵測到實體鍵盤',
+      'test.needKbd': '需實體鍵盤',
+      'test.needMouse': '需實體滑鼠',
       'mouse.touchNote': '在觸控螢幕上可以點按測試區並拖動圓鈕。右鍵、中鍵、側鍵與回報率需要實體滑鼠。',
 
       'privacy.title': '隱私優先', 'privacy.body': '所有檢測都在本機完成。我們沒有伺服器、沒有統計腳本、不上傳任何資料——資料留在你的裝置上。',
@@ -580,6 +592,7 @@
       'nav.home': '診断', 'nav.screen': '画面', 'nav.keyboard': 'キーボード', 'nav.mouse': 'マウス',
       'nav.touch': 'タッチ', 'nav.gamepad': 'ゲームパッド', 'nav.audio': 'オーディオ', 'nav.camera': 'カメラ', 'nav.bench': 'パフォーマンス',
       'common.theme': 'テーマを切り替え', 'common.lang': '言語を切り替え', 'common.done': '診断済み', 'common.todo': '未診断',
+      'common.na': '対象外',
       'common.reset': 'リセット', 'common.copy': 'コピー', 'common.copied': 'コピーしました', 'common.download': 'PNG をダウンロード',
       'common.share': '共有', 'common.open': 'テストを開く', 'common.backHome': 'すべてのテスト', 'common.saved': '結果を診断レポートに保存しました',
       'common.updated': '新しいバージョンがあります · タップして更新',
@@ -639,6 +652,9 @@
 
       'screen.hintTouch': 'タップで進む、左右スワイプで移動。「終了」で閉じます。',
       'keyboard.touchNote': 'このテストには物理キーボードが必要です。Bluetooth で接続するか、パソコンで開いてください。',
+      'keyboard.gateTitle': '物理キーボードが見つかりません',
+      'test.needKbd': '物理キーボードが必要',
+      'test.needMouse': '物理マウスが必要',
       'mouse.touchNote': 'タッチスクリーンではパッドのタップとパックのドラッグができます。右・中・サイドボタンとポーリングレートには物理マウスが必要です。',
 
       'privacy.title': 'プライバシー重視', 'privacy.body': 'すべてのチェックはこのデバイス上で実行されます。サーバーもアクセス解析もアップロードもありません。デバイス内のデータはデバイス内に留まります。',
@@ -772,6 +788,7 @@
       'nav.home': '점검', 'nav.screen': '화면', 'nav.keyboard': '키보드', 'nav.mouse': '마우스',
       'nav.touch': '터치', 'nav.gamepad': '게임패드', 'nav.audio': '오디오', 'nav.camera': '카메라', 'nav.bench': '성능',
       'common.theme': '테마 전환', 'common.lang': '언어 변경', 'common.done': '검사 완료', 'common.todo': '미검사',
+      'common.na': '해당 없음',
       'common.reset': '초기화', 'common.copy': '복사', 'common.copied': '복사됨', 'common.download': 'PNG 다운로드',
       'common.share': '공유', 'common.open': '테스트 열기', 'common.backHome': '모든 테스트', 'common.saved': '결과가 점검표에 저장되었습니다',
       'common.updated': '새 버전이 있습니다 · 탭하여 새로고침',
@@ -831,6 +848,9 @@
 
       'screen.hintTouch': '탭하여 이동, 좌우로 스와이프하세요. “종료”를 탭하면 끝납니다.',
       'keyboard.touchNote': '이 테스트에는 실제 키보드가 필요합니다. Bluetooth로 연결하거나 컴퓨터에서 여세요.',
+      'keyboard.gateTitle': '실제 키보드가 감지되지 않았습니다',
+      'test.needKbd': '실제 키보드 필요',
+      'test.needMouse': '실제 마우스 필요',
       'mouse.touchNote': '터치스크린에서는 패드를 탭하고 퍽을 드래그할 수 있습니다. 오른쪽·가운데·측면 버튼과 폴링 레이트는 실제 마우스가 필요합니다.',
 
       'privacy.title': '프라이버시 우선', 'privacy.body': '모든 검사는 이 기기에서 실행됩니다. 서버도, 분석 도구도, 업로드도 없습니다 — 기기 안의 데이터는 기기 안에만 머뭅니다.',
@@ -964,6 +984,7 @@
       'nav.home': 'Revisión', 'nav.screen': 'Pantalla', 'nav.keyboard': 'Teclado', 'nav.mouse': 'Ratón',
       'nav.touch': 'Táctil', 'nav.gamepad': 'Mando', 'nav.audio': 'Audio', 'nav.camera': 'Cámara', 'nav.bench': 'Rendimiento',
       'common.theme': 'Cambiar tema', 'common.lang': 'Cambiar idioma', 'common.done': 'Probado', 'common.todo': 'Sin probar',
+      'common.na': 'No aplica',
       'common.reset': 'Reiniciar', 'common.copy': 'Copiar', 'common.copied': 'Copiado', 'common.download': 'Descargar PNG',
       'common.share': 'Compartir', 'common.open': 'Abrir prueba', 'common.backHome': 'Todas las pruebas', 'common.saved': 'Resultado guardado en tu revisión',
       'common.updated': 'Nueva versión lista · toca para recargar',
@@ -1023,6 +1044,9 @@
 
       'screen.hintTouch': 'Toca para avanzar y desliza a izquierda o derecha. Toca Salir para terminar.',
       'keyboard.touchNote': 'Esta prueba necesita un teclado físico. Conecta uno por Bluetooth o abre esta página en un ordenador.',
+      'keyboard.gateTitle': 'No se detectó un teclado físico',
+      'test.needKbd': 'Requiere teclado físico',
+      'test.needMouse': 'Requiere ratón físico',
       'mouse.touchNote': 'En una pantalla táctil puedes tocar el área y arrastrar el disco. Los botones derecho, central, laterales y la tasa de sondeo necesitan un ratón físico.',
 
       'privacy.title': 'Privacidad por diseño', 'privacy.body': 'Cada comprobación se ejecuta en este dispositivo. No tenemos servidor, ni analítica, ni subidas: lo que pasa en tu dispositivo se queda en tu dispositivo.',
@@ -1156,6 +1180,7 @@
       'nav.home': 'Bilan', 'nav.screen': 'Écran', 'nav.keyboard': 'Clavier', 'nav.mouse': 'Souris',
       'nav.touch': 'Tactile', 'nav.gamepad': 'Manette', 'nav.audio': 'Audio', 'nav.camera': 'Caméra', 'nav.bench': 'Performances',
       'common.theme': 'Changer de thème', 'common.lang': 'Changer de langue', 'common.done': 'Testé', 'common.todo': 'Non testé',
+      'common.na': 'Non applicable',
       'common.reset': 'Réinitialiser', 'common.copy': 'Copier', 'common.copied': 'Copié', 'common.download': 'Télécharger le PNG',
       'common.share': 'Partager', 'common.open': 'Ouvrir le test', 'common.backHome': 'Tous les tests', 'common.saved': 'Résultat enregistré dans votre bilan',
       'common.updated': 'Nouvelle version prête · touchez pour actualiser',
@@ -1215,6 +1240,9 @@
 
       'screen.hintTouch': 'Touchez pour avancer, balayez à gauche ou à droite. Touchez Quitter pour finir.',
       'keyboard.touchNote': 'Ce test nécessite un clavier physique. Connectez-en un en Bluetooth ou ouvrez cette page sur un ordinateur.',
+      'keyboard.gateTitle': 'Aucun clavier physique détecté',
+      'test.needKbd': 'Nécessite un clavier physique',
+      'test.needMouse': 'Nécessite une souris physique',
       'mouse.touchNote': 'Sur un écran tactile, touchez la zone et faites glisser le disque. Les boutons droit, central, latéraux et la fréquence d’interrogation nécessitent une souris physique.',
 
       'privacy.title': 'Confidentialité par conception', 'privacy.body': 'Chaque vérification s’exécute sur cet appareil. Pas de serveur, pas d’analyse, pas d’envoi — ce qui se passe sur votre appareil reste sur votre appareil.',
@@ -1348,6 +1376,7 @@
       'nav.home': 'Checkup', 'nav.screen': 'Bildschirm', 'nav.keyboard': 'Tastatur', 'nav.mouse': 'Maus',
       'nav.touch': 'Touch', 'nav.gamepad': 'Gamepad', 'nav.audio': 'Audio', 'nav.camera': 'Kamera', 'nav.bench': 'Leistung',
       'common.theme': 'Design wechseln', 'common.lang': 'Sprache wechseln', 'common.done': 'Getestet', 'common.todo': 'Nicht getestet',
+      'common.na': 'Nicht anwendbar',
       'common.reset': 'Zurücksetzen', 'common.copy': 'Kopieren', 'common.copied': 'Kopiert', 'common.download': 'PNG herunterladen',
       'common.share': 'Teilen', 'common.open': 'Test öffnen', 'common.backHome': 'Alle Tests', 'common.saved': 'Ergebnis im Checkup gespeichert',
       'common.updated': 'Neue Version bereit · zum Aktualisieren tippen',
@@ -1407,6 +1436,9 @@
 
       'screen.hintTouch': 'Tippen zum Weitergehen, links/rechts wischen. Tippen Sie auf Beenden, um zu schließen.',
       'keyboard.touchNote': 'Dieser Test benötigt eine physische Tastatur. Verbinden Sie eine per Bluetooth oder öffnen Sie die Seite an einem Computer.',
+      'keyboard.gateTitle': 'Keine physische Tastatur erkannt',
+      'test.needKbd': 'Erfordert physische Tastatur',
+      'test.needMouse': 'Erfordert physische Maus',
       'mouse.touchNote': 'Auf einem Touchscreen können Sie das Pad antippen und den Puck ziehen. Rechte, mittlere und Seitentasten sowie die Abtastrate benötigen eine physische Maus.',
 
       'privacy.title': 'Privat by Design', 'privacy.body': 'Jede Prüfung läuft auf diesem Gerät. Wir haben keinen Server, kein Tracking und keine Uploads — was auf Ihrem Gerät passiert, bleibt auf Ihrem Gerät.',
@@ -1540,6 +1572,7 @@
       'nav.home': 'Revisão', 'nav.screen': 'Tela', 'nav.keyboard': 'Teclado', 'nav.mouse': 'Mouse',
       'nav.touch': 'Toque', 'nav.gamepad': 'Controle', 'nav.audio': 'Áudio', 'nav.camera': 'Câmera', 'nav.bench': 'Desempenho',
       'common.theme': 'Alternar tema', 'common.lang': 'Alterar idioma', 'common.done': 'Testado', 'common.todo': 'Não testado',
+      'common.na': 'Não se aplica',
       'common.reset': 'Redefinir', 'common.copy': 'Copiar', 'common.copied': 'Copiado', 'common.download': 'Baixar PNG',
       'common.share': 'Compartilhar', 'common.open': 'Abrir teste', 'common.backHome': 'Todos os testes', 'common.saved': 'Resultado salvo na sua revisão',
       'common.updated': 'Nova versão disponível · toque para atualizar',
@@ -1599,6 +1632,9 @@
 
       'screen.hintTouch': 'Toque para avançar e deslize para a esquerda ou direita. Toque em Sair para terminar.',
       'keyboard.touchNote': 'Este teste precisa de um teclado físico. Conecte um via Bluetooth ou abra esta página em um computador.',
+      'keyboard.gateTitle': 'Nenhum teclado físico detectado',
+      'test.needKbd': 'Requer teclado físico',
+      'test.needMouse': 'Requer mouse físico',
       'mouse.touchNote': 'Em uma tela sensível ao toque, toque na área e arraste o disco. Botões direito, central, laterais e taxa de polling precisam de um mouse físico.',
 
       'privacy.title': 'Privacidade por design', 'privacy.body': 'Cada verificação roda neste dispositivo. Não temos servidor, nem analytics, nem uploads — o que acontece no seu dispositivo fica no seu dispositivo.',
@@ -1732,6 +1768,7 @@
       'nav.home': 'Проверка', 'nav.screen': 'Экран', 'nav.keyboard': 'Клавиатура', 'nav.mouse': 'Мышь',
       'nav.touch': 'Сенсор', 'nav.gamepad': 'Геймпад', 'nav.audio': 'Аудио', 'nav.camera': 'Камера', 'nav.bench': 'Производительность',
       'common.theme': 'Сменить тему', 'common.lang': 'Сменить язык', 'common.done': 'Проверено', 'common.todo': 'Не проверено',
+      'common.na': 'Не применимо',
       'common.reset': 'Сбросить', 'common.copy': 'Копировать', 'common.copied': 'Скопировано', 'common.download': 'Скачать PNG',
       'common.share': 'Поделиться', 'common.open': 'Открыть тест', 'common.backHome': 'Все тесты', 'common.saved': 'Результат сохранён в проверке',
       'common.updated': 'Доступна новая версия · нажмите, чтобы обновить',
@@ -1791,6 +1828,9 @@
 
       'screen.hintTouch': 'Нажимайте, чтобы переключить, свайп влево/вправо. Нажмите «Выход», чтобы завершить.',
       'keyboard.touchNote': 'Для этого теста нужна физическая клавиатура. Подключите её по Bluetooth или откройте страницу на компьютере.',
+      'keyboard.gateTitle': 'Физическая клавиатура не обнаружена',
+      'test.needKbd': 'Нужна физическая клавиатура',
+      'test.needMouse': 'Нужна физическая мышь',
       'mouse.touchNote': 'На сенсорном экране можно нажимать на поле и перетаскивать кружок. Правая, средняя, боковые кнопки и частота опроса требуют физической мыши.',
 
       'privacy.title': 'Приватность по умолчанию', 'privacy.body': 'Каждая проверка выполняется на этом устройстве. У нас нет сервера, аналитики и загрузок — то, что происходит на вашем устройстве, остаётся на нём.',

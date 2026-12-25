@@ -1,4 +1,4 @@
-const VERSION = '20261225l';
+const VERSION = '20261225m';
 const CACHE = 'cpuzz-' + VERSION;
 const PAGES = [
   'index.html', 'screen.html', 'keyboard.html', 'mouse.html', 'touch.html',

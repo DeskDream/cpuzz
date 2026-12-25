@@ -27,7 +27,8 @@
 - **Works offline** — installable PWA with a service worker that precaches every page, stylesheet, script and font.
 - **Ten languages** — English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português and Русский.
 - **Shareable report card** — a 1080×1440 PNG generated from your real detected metrics, with a copyable text summary, a comparison against your last checkup and image sharing.
-- **Guided run** — one click walks through all eight tests in order and lands on the report card.
+- **Guided run** — one click walks through every applicable test in order and lands on the report card.
+- **Device-aware** — on phones and tablets the hardware-only keyboard and mouse tests are skipped by the guided run and marked as not applicable; connect a Bluetooth keyboard or mouse on those pages and they activate automatically.
 
 ## Screenshots
 
@@ -51,7 +52,7 @@
 
 The home page also auto-detects your system, CPU threads, memory (approximate), GPU, display, refresh rate, touch points and battery, and saves test results to `localStorage` on your own device.
 
-**Start the checkup** on the home page opens a guided run (`?guide=1`): a floating step bar walks through all eight tests in order and jumps straight to the generated report card at the end.
+**Start the checkup** on the home page opens a guided run (`?guide=1`): a floating step bar walks through every applicable test in order and jumps straight to the generated report card at the end.
 
 ## Installable & offline
 

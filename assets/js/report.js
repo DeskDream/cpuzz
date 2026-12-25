@@ -232,8 +232,10 @@
     });
 
     // tests section
+    const naOf = key => !(results && results[key]) && !!(window.CpCap && window.CpCap.na(key));
     const done = TESTS.filter(x => results && results[x.key]);
-    const total = TESTS.length;
+    const total = TESTS.filter(x => !naOf(x.key)).length;
+    const pending = TESTS.filter(x => !(results && results[x.key]) && !naOf(x.key));
     const startY = top + 2 * th + gap + 52;
     setFont(21, 650);
     ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -262,6 +264,7 @@
       const r = results && results[item.key];
       const sm = summary(item.key, r);
       const ok = !!sm;
+      const na = !ok && naOf(item.key);
       ctx.fillStyle = ok ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.025)';
       rr(ctx, P, y, W - P * 2, rowH, 10); ctx.fill();
 
@@ -286,12 +289,12 @@
       const nameW = ctx.measureText(name).width;
 
       ctx.textAlign = 'right';
-      const rowText = ok ? sm : t('common.todo');
+      const rowText = ok ? sm : t(na ? 'common.na' : 'common.todo');
       const avail = W - P * 2 - 64 - nameW - 36;
       let size = 18;
       setMono(size, 500);
       while (size > 12 && ctx.measureText(rowText).width > avail) { size -= 1; setMono(size, 500); }
-      ctx.fillStyle = ok ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.28)';
+      ctx.fillStyle = ok ? 'rgba(255,255,255,.62)' : (na ? 'rgba(255,255,255,.36)' : 'rgba(255,255,255,.28)');
       fitText(ctx, rowText, W - P - 20, cy + 1, avail);
     });
 
@@ -300,8 +303,8 @@
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255,255,255,.32)';
     setMono(15, 500);
-    if (done.length < total) {
-      ctx.fillText((total - done.length) + ' ' + t('report.cardPending'), P, H - 78);
+    if (pending.length) {
+      ctx.fillText(pending.length + ' ' + t('report.cardPending'), P, H - 78);
     }
     ctx.textAlign = 'right';
     ctx.fillText(t('report.cardFooter'), W - P, H - 78);
@@ -336,7 +339,7 @@
       const name = t(item.nameKey);
       const sm = summary(item.key, r[item.key]);
       if (sm) lines.push(name + ' · ' + sm);
-      else pending.push(name);
+      else if (!(window.CpCap && window.CpCap.na(item.key))) pending.push(name);
     });
     if (pending.length) lines.push(t('report.notTested') + pending.join(t('report.sep')));
     lines.push('');
